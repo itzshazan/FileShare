@@ -1,0 +1,104 @@
+import { lazy, useEffect, type ComponentType } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { GuestOnly, RequireAuth } from '@/auth/Guards'
+import { PublicLayout } from '@/layouts/PublicLayout'
+import { AuthLayout } from '@/layouts/AuthLayout'
+import { AppLayout } from '@/layouts/AppLayout'
+import { HomePage } from '@/pages/public/HomePage'
+import { FeaturesPage } from '@/pages/public/FeaturesPage'
+import { HowItWorksPage } from '@/pages/public/HowItWorksPage'
+import { AboutPage } from '@/pages/public/AboutPage'
+import { FaqPage } from '@/pages/public/FaqPage'
+import { ContactPage } from '@/pages/public/ContactPage'
+import { PrivacyPage, TermsPage } from '@/pages/public/LegalPages'
+import { NotFoundPage } from '@/pages/public/NotFoundPage'
+import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from '@/pages/auth/AuthPages'
+// App pages are code-split so public visitors don't download them.
+const lazyPage = <K extends string>(loader: () => Promise<Record<K, ComponentType<any>>>, name: K) =>
+  lazy(() => loader().then((m) => ({ default: m[name] })))
+const DashboardPage = lazyPage(() => import('@/pages/app/DashboardPage'), 'DashboardPage')
+const FilesPage = lazyPage(() => import('@/pages/app/FilesPage'), 'FilesPage')
+const FileDetailsPage = lazyPage(() => import('@/pages/app/FileDetailsPage'), 'FileDetailsPage')
+const UploadPage = lazyPage(() => import('@/pages/app/UploadPage'), 'UploadPage')
+const ActivityPage = lazyPage(() => import('@/pages/app/ActivityPage'), 'ActivityPage')
+const NotificationsPage = lazyPage(() => import('@/pages/app/NotificationsPage'), 'NotificationsPage')
+const SettingsPage = lazyPage(() => import('@/pages/app/SettingsPage'), 'SettingsPage')
+const HelpPage = lazyPage(() => import('@/pages/app/HelpPage'), 'HelpPage')
+
+/** Scroll to top on page change; scroll to the anchor when the URL has a hash. */
+function ScrollManager() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+      return
+    }
+    let tries = 0
+    const id = window.setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)))
+      if (el || ++tries > 20) {
+        window.clearInterval(id)
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 50)
+    return () => window.clearInterval(id)
+  }, [pathname, hash])
+  return null
+}
+
+export default function App() {
+  return (
+    <>
+      <ScrollManager />
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="features" element={<FeaturesPage />} />
+          <Route path="how-it-works" element={<HowItWorksPage />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="faq" element={<FaqPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="terms" element={<TermsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        <Route
+          element={
+            <GuestOnly>
+              <AuthLayout />
+            </GuestOnly>
+          }
+        >
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+        </Route>
+
+        <Route
+          path="app"
+          element={
+            <RequireAuth>
+              <AppLayout />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="files" element={<Navigate to="mine" replace />} />
+          <Route path="files/mine" element={<FilesPage tab="mine" />} />
+          <Route path="files/shared-with-me" element={<FilesPage tab="shared-with-me" />} />
+          <Route path="files/shared-by-me" element={<FilesPage tab="shared-by-me" />} />
+          <Route path="files/:fileId/:tab?" element={<FileDetailsPage />} />
+          <Route path="upload" element={<UploadPage />} />
+          <Route path="activity/:tab?" element={<ActivityPage />} />
+          <Route path="notifications/:tab?" element={<NotificationsPage />} />
+          <Route path="settings/:tab?" element={<SettingsPage />} />
+          <Route path="help" element={<HelpPage />} />
+          <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
+        </Route>
+      </Routes>
+    </>
+  )
+}

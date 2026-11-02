@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FA5D00" />
+    <meta name="description" content="SecureShare encrypts every file with DES-CBC, protects its key with RSA-2048 and verifies every download with HMAC-SHA-256." />
+    <meta property="og:title" content="SecureShare · Share files. Not secrets." />
+    <meta property="og:description" content="Encrypted file sharing with hybrid encryption, tamper detection and a full audit trail." />
+    <meta property="og:type" content="website" />
+    <title>SecureShare · Encrypted file sharing</title>
+    <script>
+      // Apply the saved theme (app pages only) before first paint to avoid a flash.
+      try {
+        if (location.pathname.indexOf('/app') !== 0) throw 0;
+        var t = localStorage.getItem('ss.theme') || 'light';
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
