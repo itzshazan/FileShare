@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# secrets and local data: never commit
+.env
+keys/
+*.pem
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+storage_data/
+.env.*
+!.env.example

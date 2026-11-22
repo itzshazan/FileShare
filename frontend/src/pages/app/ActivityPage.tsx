@@ -24,10 +24,10 @@ const TABS: { id: AuditCategory; label: string }[] = [
 
 const CATEGORY_ACTIONS: Record<AuditCategory, AuditAction[]> = {
   all: [
-    'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED', 'FILE_UPLOAD', 'FILE_UPLOAD_REJECTED', 'FILE_DOWNLOAD', 'FILE_RENAME',
+    'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED', 'PASSWORD_RESET', 'FILE_UPLOAD', 'FILE_UPLOAD_REJECTED', 'FILE_DOWNLOAD', 'FILE_RENAME',
     'FILE_DELETE', 'FILE_SHARE', 'SHARE_UPDATE', 'SHARE_REVOKE', 'SHARE_REMOVED_BY_RECIPIENT', 'ACCESS_DENIED', 'ACCESS_EXPIRED', 'INTEGRITY_FAILURE',
   ],
-  'sign-ins': ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED'],
+  'sign-ins': ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED', 'PASSWORD_RESET'],
   files: ['FILE_UPLOAD', 'FILE_DOWNLOAD', 'FILE_RENAME', 'FILE_DELETE', 'FILE_SHARE', 'SHARE_UPDATE', 'SHARE_REVOKE', 'SHARE_REMOVED_BY_RECIPIENT'],
   alerts: ['LOGIN_FAILED', 'ACCOUNT_LOCKED', 'ACCESS_DENIED', 'ACCESS_EXPIRED', 'INTEGRITY_FAILURE', 'FILE_UPLOAD_REJECTED'],
 }
@@ -62,6 +62,8 @@ export function eventSentence(e: AuditEvent): string {
       return `${who} signed out`
     case 'PASSWORD_CHANGED':
       return `${who} changed the password`
+    case 'PASSWORD_RESET':
+      return `${who} reset the password with an e-mailed link`
     case 'FILE_UPLOAD':
       return `${who} uploaded and encrypted ${file}`
     case 'FILE_UPLOAD_REJECTED':

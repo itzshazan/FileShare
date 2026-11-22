@@ -1,6 +1,7 @@
+import { useRef } from 'react'
 import { Link, Outlet } from 'react-router-dom'
+import { useScrollStagger } from '@/lib/motion'
 import { Fingerprint, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react'
-import { Logo } from '@/components/ui/Logo'
 import { useForceLight } from '@/hooks/useTheme'
 
 const POINTS = [
@@ -12,13 +13,12 @@ const POINTS = [
 /** Centered card on a warm gradient, with a brand panel on large screens. */
 export function AuthLayout() {
   useForceLight()
+  const aside = useRef<HTMLElement>(null)
+  useScrollStagger(aside, 'li', { start: null, x: 36, y: 0, stagger: 0.14, delay: 0.35, duration: 0.9 })
   return (
     <div className="grid min-h-screen overflow-x-clip bg-cream lg:grid-cols-[1fr_minmax(0,560px)]">
       <div className="flex min-h-screen flex-col">
-        <header className="px-6 py-6 sm:px-10">
-          <Logo to="/" />
-        </header>
-        <main id="main" className="relative flex flex-1 items-center justify-center px-5 py-8">
+        <main id="main" className="relative flex flex-1 items-center justify-center px-5 py-10">
           <div className="pointer-events-none absolute left-1/2 top-1/3 -z-0 size-[480px] -translate-x-1/2 rounded-full bg-apricot/30 blur-[100px]" aria-hidden />
           <div className="relative w-full max-w-[440px]">
             <Outlet />
@@ -35,7 +35,7 @@ export function AuthLayout() {
         </footer>
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-[#1d1e1c] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside ref={aside} className="relative hidden overflow-hidden bg-[#1d1e1c] p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -right-24 -top-24 size-[420px] rounded-full bg-brand/40 blur-[110px]" aria-hidden />
         <div className="pointer-events-none absolute -bottom-32 -left-20 size-[360px] rounded-full bg-coral/25 blur-[110px]" aria-hidden />
         <div className="bg-grid pointer-events-none absolute inset-0 opacity-[0.07] [--line:white]" aria-hidden />

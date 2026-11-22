@@ -1,0 +1,48 @@
+# Render Blueprint for the SecureShare API. Render looks for this file in the repository root.
+# The RSA key files are NOT configured here: add them in the dashboard under
+#   Environment -> Secret Files:  server_private.pem  and  server_public.pem   (mounted at /etc/secrets/)
+# Then run backend/sql/schema.sql once in the Supabase SQL editor (see backend/README.md).
+services:
+  - type: web
+    name: secureshare-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8            # the code was developed on 3.14; any recent 3.12+ works
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL        # Supabase Session pooler string (port 5432), see backend/.env.example
+        sync: false
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY # sb_secret_... server only
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: encrypted-files
+      - key: SUPABASE_PUBLISHABLE_KEY # enables "Continue with Google"; leave empty to disable
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: RSA_KEY_PASSPHRASE
+        sync: false
+      - key: RSA_PRIVATE_KEY_PATH
+        value: /etc/secrets/server_private.pem
+      - key: RSA_PUBLIC_KEY_PATH
+        value: /etc/secrets/server_public.pem
+      - key: RSA_KEY_ID
+        value: kek-2026-01
+      - key: CORS_ORIGINS        # your Vercel URL, e.g. https://secureshare.vercel.app
+        sync: false
+      - key: FRONTEND_URL        # same URL: used in password-reset e-mails
+        sync: false
+      - key: TRUST_PROXY_HEADERS # Render sits behind a proxy: log the real client IP
+        value: "true"
+      - key: EMAIL_BACKEND       # "resend" needs RESEND_API_KEY; "console" disables reset e-mails in production
+        value: console

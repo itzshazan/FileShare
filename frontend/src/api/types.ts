@@ -18,6 +18,9 @@ export interface User {
   last_login_at: string | null
   last_login_ip: string | null
   failed_attempts_since_login?: number
+  /** false for accounts created with Google: they have no password until they use "Forgot password" */
+  has_password: boolean
+  google_linked: boolean
   password_changed_at: string | null
   created_at: string
 }
@@ -83,6 +86,7 @@ export type AuditAction =
   | 'ACCOUNT_LOCKED'
   | 'LOGOUT'
   | 'PASSWORD_CHANGED'
+  | 'PASSWORD_RESET'
   | 'FILE_UPLOAD'
   | 'FILE_UPLOAD_REJECTED'
   | 'FILE_DOWNLOAD'

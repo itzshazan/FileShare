@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { PageTransition } from '@/components/nav/PageTransition'
 import { Clock, Keyboard, WifiOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/AuthContext'
@@ -136,6 +137,8 @@ export function AppLayout() {
   useTheme()
   useKeyboardShortcuts()
   const online = useOnline()
+  const { pathname } = useLocation()
+  const section = pathname.split('/').slice(0, 3).join('/') // /app/files, /app/settings ...: tabs inside a page do not re-fade the page
 
   return (
     <div className="flex min-h-screen bg-cream text-ink">
@@ -151,9 +154,11 @@ export function AppLayout() {
         )}
         <Topbar />
         <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Suspense fallback={<SkeletonRows rows={6} />}>
-            <Outlet />
-          </Suspense>
+          <PageTransition routeKey={section} y={10}>
+            <Suspense fallback={<SkeletonRows rows={6} />}>
+              <Outlet />
+            </Suspense>
+          </PageTransition>
         </main>
         <CompactFooter />
       </div>

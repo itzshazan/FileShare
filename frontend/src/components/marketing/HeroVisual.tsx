@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, FileText, Fingerprint, KeyRound, Loader2, Lock, ShieldCheck, Shuffle, UploadCloud } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { gsap, useGSAP } from '@/lib/gsap'
+import { withMotion } from '@/lib/motion'
 
 const STEPS = [
   { icon: Fingerprint, label: 'SHA-256 fingerprint', detail: 'a3f9 51c0 … 8e2d c21e' },
@@ -15,6 +17,49 @@ const HEX = 'e3 9a 41 0f b7 c2 5d 88 13 fe 6a 90 2c d4 71 be 07 5f a9 e0 3b 84 c
 /** Product-window mockup of the upload pipeline, animated step by step. */
 export function HeroVisual() {
   const [step, setStep] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+
+  // Entrance, gentle floating of the cards, and (for mouse users) a 3D tilt that follows the pointer.
+  useGSAP(
+    () =>
+      withMotion(root.current, () => {
+        const el = root.current!
+        const win = el.querySelector('[data-window]') as HTMLElement
+        const cards = gsap.utils.toArray<HTMLElement>('[data-card]', el)
+
+        const floats = cards.map((c, i) => gsap.to(c, { y: i % 2 ? -9 : 9, duration: 2.8 + i * 0.5, ease: 'sine.inOut', yoyo: true, repeat: -1, paused: true }))
+        gsap
+          .timeline({ delay: 0.3, defaults: { ease: 'power3.out' } })
+          .from(win, { opacity: 0, y: 80, scale: 0.94, rotationX: 10, transformPerspective: 1100, transformOrigin: '50% 100%', duration: 1.1 })
+          .from(cards, { opacity: 0, scale: 0.6, y: 24, ease: 'back.out(1.8)', stagger: 0.18, duration: 0.7 }, '-=0.45')
+          .add(() => floats.forEach((f) => f.play())) // start floating only once the entrance is done
+
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+        const rx = gsap.quickTo(win, 'rotationX', { duration: 0.7, ease: 'power3' })
+        const ry = gsap.quickTo(win, 'rotationY', { duration: 0.7, ease: 'power3' })
+        const shift = cards.map((c) => gsap.quickTo(c, 'x', { duration: 0.9, ease: 'power3' }))
+        const onMove = (e: PointerEvent) => {
+          const r = el.getBoundingClientRect()
+          const px = (e.clientX - r.left) / r.width - 0.5
+          const py = (e.clientY - r.top) / r.height - 0.5
+          ry(px * 9)
+          rx(-py * 9)
+          shift.forEach((f, i) => f(px * (i + 1) * 16)) // cards sit "closer" than the window, so they move more
+        }
+        const onLeave = () => {
+          rx(0)
+          ry(0)
+          shift.forEach((f) => f(0))
+        }
+        el.addEventListener('pointermove', onMove)
+        el.addEventListener('pointerleave', onLeave)
+        return () => {
+          el.removeEventListener('pointermove', onMove)
+          el.removeEventListener('pointerleave', onLeave)
+        }
+      }),
+    { scope: root },
+  )
 
   useEffect(() => {
     const done = step > STEPS.length
@@ -26,11 +71,11 @@ export function HeroVisual() {
   const finished = step >= STEPS.length
 
   return (
-    <div className="relative mx-auto w-full max-w-[560px]" aria-label="Animated preview: a file is fingerprinted, encrypted, tagged and its keys wrapped" role="img">
+    <div ref={root} className="relative mx-auto w-full max-w-[560px]" aria-label="Animated preview: a file is fingerprinted, encrypted, tagged and its keys wrapped" role="img">
       <div className="pointer-events-none absolute -inset-10 rounded-full bg-gradient-to-tr from-apricot/50 via-brand/15 to-transparent blur-3xl" aria-hidden />
 
       {/* window */}
-      <div className="relative overflow-hidden rounded-[22px] border border-line bg-surface shadow-[0_40px_100px_-30px_rgb(29_30_28/0.35)]">
+      <div data-window className="relative overflow-hidden rounded-[22px] border border-line bg-surface shadow-[0_40px_100px_-30px_rgb(29_30_28/0.35)]">
         <div className="flex items-center gap-2 border-b border-line bg-cream px-4 py-3">
           <span className="size-3 rounded-full bg-[#ff5f57]" />
           <span className="size-3 rounded-full bg-[#febc2e]" />
@@ -109,7 +154,7 @@ export function HeroVisual() {
       </div>
 
       {/* floating cards */}
-      <div className="absolute -left-4 bottom-6 hidden animate-[fade-up_.8s_.4s_both] items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-lift sm:flex lg:-left-12">
+      <div data-card className="absolute -left-4 bottom-6 hidden items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-lift sm:flex lg:-left-12">
         <span className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
           <ShieldCheck className="size-4" />
         </span>
@@ -119,21 +164,7 @@ export function HeroVisual() {
         </span>
       </div>
 
-      <div className="absolute -bottom-8 -right-3 hidden w-64 animate-[fade-up_.8s_.7s_both] rounded-2xl border border-line bg-surface p-4 shadow-lift sm:block lg:-right-10">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-full bg-[#2a59c1] text-[13px] font-semibold text-white">SO</span>
-          <div className="min-w-0 text-[13px] leading-tight">
-            <p className="font-semibold">Shared with Shivam Ojha</p>
-            <p className="text-muted">shivam.ojha@…</p>
-          </div>
-        </div>
-        <div className="mt-3 flex gap-2">
-          <span className="rounded-full bg-info-soft px-2 py-0.5 text-[11.5px] font-semibold text-info">Can download</span>
-          <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11.5px] font-semibold text-warning">Expires in 7 days</span>
-        </div>
-      </div>
-
-      <div className="absolute -top-6 right-8 hidden animate-[fade-up_.8s_.2s_both] items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] font-semibold shadow-lift md:flex">
+      <div data-card className="absolute -top-6 right-8 hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] font-semibold shadow-lift md:flex">
         <UploadCloud className="size-4 text-brand" /> Plaintext never stored
       </div>
     </div>

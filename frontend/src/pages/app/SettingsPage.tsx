@@ -153,6 +153,7 @@ function SecurityTab() {
 
   return (
     <div className="space-y-6">
+      {user.has_password ? (
       <Card title="Change password" description="You’ll be signed out of every session after changing it.">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           <Field label="Current password" error={errors.current_password?.message}>
@@ -172,13 +173,22 @@ function SecurityTab() {
           </div>
         </form>
       </Card>
+      ) : (
+        <SetPasswordCard email={user.email} />
+      )}
 
       <Card title="Session & sign-in">
         <div className="mb-5 flex gap-3 rounded-2xl bg-success-soft p-4 text-[14px] text-success">
           <Fingerprint className="mt-0.5 size-5 shrink-0" />
-          <p>
-            <span className="font-semibold">Passwords are hashed with Argon2id.</span> We never store or log your plain password.
-          </p>
+          {user.has_password ? (
+            <p>
+              <span className="font-semibold">Passwords are hashed with Argon2id.</span> We never store or log your plain password.
+            </p>
+          ) : (
+            <p>
+              <span className="font-semibold">You signed in with Google.</span> SecureShare never sees your Google password.
+            </p>
+          )}
         </div>
         <dl className="grid gap-4 sm:grid-cols-3">
           {[
@@ -202,6 +212,24 @@ function SecurityTab() {
         </div>
       </Card>
     </div>
+  )
+}
+
+function SetPasswordCard({ email }: { email: string }) {
+  const send = useMutation({
+    mutationFn: () => authApi.forgotPassword(email),
+    onSuccess: () => toast.success('Check your inbox', { description: `We sent a link to ${email}.` }),
+    onError: (e) => toast.error(toApiError(e).detail),
+  })
+  return (
+    <Card title="Password" description="This account signs in with Google, so it has no password.">
+      <p className="text-[14.5px] text-ink-soft">
+        You don’t need one. If you also want to log in with your e-mail and a password, we’ll send a link to <strong className="text-ink">{email}</strong> to set it.
+      </p>
+      <Button variant="secondary" className="mt-5" loading={send.isPending} onClick={() => send.mutate()}>
+        Email me a link to set a password
+      </Button>
+    </Card>
   )
 }
 
@@ -318,7 +346,8 @@ function PreferencesTab() {
 /* ------------------------------------------------------------------ danger */
 
 function DangerTab() {
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
+  const needsPassword = user?.has_password !== false // Google-only accounts have no password to confirm with
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState('')
   const [password, setPassword] = useState('')
@@ -372,7 +401,7 @@ function DangerTab() {
             <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button variant="danger" loading={del.isPending} disabled={confirm !== 'DELETE' || !password} onClick={() => del.mutate()}>
+            <Button variant="danger" loading={del.isPending} disabled={confirm !== 'DELETE' || (needsPassword && !password)} onClick={() => del.mutate()}>
               Delete account
             </Button>
           </>
@@ -388,9 +417,13 @@ function DangerTab() {
           >
             {(id) => <Input id={id} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" placeholder="DELETE" />}
           </Field>
-          <Field label="Current password" error={error ?? undefined}>
-            {(id, d) => <PasswordInput id={id} aria-describedby={d} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" invalid={!!error} />}
-          </Field>
+          {needsPassword ? (
+            <Field label="Current password" error={error ?? undefined}>
+              {(id, d) => <PasswordInput id={id} aria-describedby={d} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" invalid={!!error} />}
+            </Field>
+          ) : (
+            error && <p className="text-[13px] text-danger" role="alert">{error}</p>
+          )}
         </div>
       </Modal>
     </section>

@@ -1,6 +1,7 @@
 import { lazy, useEffect, type ComponentType } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { GuestOnly, RequireAuth } from '@/auth/Guards'
+import { ScrollTrigger } from '@/lib/gsap'
 import { PublicLayout } from '@/layouts/PublicLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { AppLayout } from '@/layouts/AppLayout'
@@ -12,7 +13,7 @@ import { FaqPage } from '@/pages/public/FaqPage'
 import { ContactPage } from '@/pages/public/ContactPage'
 import { PrivacyPage, TermsPage } from '@/pages/public/LegalPages'
 import { NotFoundPage } from '@/pages/public/NotFoundPage'
-import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from '@/pages/auth/AuthPages'
+import { AuthCallbackPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from '@/pages/auth/AuthPages'
 // App pages are code-split so public visitors don't download them.
 const lazyPage = <K extends string>(loader: () => Promise<Record<K, ComponentType<any>>>, name: K) =>
   lazy(() => loader().then((m) => ({ default: m[name] })))
@@ -43,6 +44,15 @@ function ScrollManager() {
     }, 50)
     return () => window.clearInterval(id)
   }, [pathname, hash])
+
+  // Scroll-linked animations measure the page: re-measure after each route change and once web fonts have loaded.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh())
+    return () => cancelAnimationFrame(id)
+  }, [pathname])
+  useEffect(() => {
+    void document.fonts?.ready.then(() => ScrollTrigger.refresh())
+  }, [])
   return null
 }
 
@@ -74,6 +84,11 @@ export default function App() {
           <Route path="register" element={<RegisterPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
+        </Route>
+
+        {/* Google sign-in lands here with a token in the URL fragment (not behind GuestOnly: it must honour ?next=) */}
+        <Route element={<AuthLayout />}>
+          <Route path="auth/callback" element={<AuthCallbackPage />} />
         </Route>
 
         <Route

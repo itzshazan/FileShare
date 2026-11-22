@@ -24,9 +24,14 @@ files, shares, audit, notifications, contact) and stores its data in
 - `tamper-demo.zip` is seeded as a tampered file. Downloading it shows the integrity-failure flow.
 - To reset the demo data, run `localStorage.removeItem('ss.mockdb')` in the browser console.
 
-When the FastAPI backend is ready, set `VITE_USE_MOCK=false`. Requests to `/api`
-are then proxied to `http://localhost:8000` (see `vite.config.ts`). No page code
-changes are needed because every page goes through `src/api/endpoints.ts`.
+## Real backend
+
+The FastAPI backend lives in `../backend` (setup in `../backend/README.md`). Set `VITE_USE_MOCK=false` in `.env`
+and start it on port 8000: requests to `/api` are proxied to `http://127.0.0.1:8000` (see `vite.config.ts`).
+No page code changes are needed because every page goes through `src/api/endpoints.ts`. After
+`python -m scripts.seed_demo` the same demo login works against the real backend.
+The **Continue with Google** button appears on the login and register pages only when the backend reports Google sign-in
+as configured (`GET /api/auth/providers`); the mock backend never offers it.
 
 ## Design
 

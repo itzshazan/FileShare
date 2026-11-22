@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Briefcase, Check, FileText, Fingerprint, GraduationCap, KeyRound, Lock, Mail, School, ShieldCheck, Upload, Share2, Download, Wifi } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
+import { useScrollStagger, withMotion } from '@/lib/motion'
+import { CountUp } from '@/components/ui/CountUp'
 import { TEAM } from '@/lib/constants'
 import { avatarTint } from '@/components/ui/Misc'
 import { GithubIcon, LinkedinIcon } from '@/components/ui/Logo'
@@ -18,8 +21,10 @@ const TRUST = [
 ]
 
 export function TrustStrip() {
+  const ref = useRef<HTMLElement>(null)
+  useScrollStagger(ref, 'li', { y: 22, stagger: 0.08, start: 'top 92%' })
   return (
-    <section className="border-y border-line bg-bg">
+    <section ref={ref} className="border-y border-line bg-bg">
       <div className="container-x py-10">
         <p className="mb-6 text-center text-[14px] font-medium text-muted">Built on proven, openly documented cryptography</p>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -55,14 +60,24 @@ const STEPS = [
 ]
 
 export function StepsSection() {
+  const ref = useRef<HTMLDivElement>(null)
+  useGSAP(
+    () =>
+      withMotion(ref.current, () => {
+        // the dashed line is "drawn" left to right as the section scrolls through the viewport
+        gsap.from('[data-line]', { scaleX: 0, transformOrigin: 'left center', ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top 80%', end: 'bottom 60%', scrub: 0.6 } })
+        gsap.from('[data-step-icon]', { scale: 0.5, rotation: -15, opacity: 0, stagger: 0.15, ease: 'back.out(2)', duration: 0.7, clearProps: 'transform,opacity', scrollTrigger: { trigger: ref.current, start: 'top 80%', once: true } })
+      }),
+    { scope: ref },
+  )
   return (
-    <div className="relative grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-      <div className="pointer-events-none absolute left-8 right-8 top-[52px] hidden h-px border-t border-dashed border-ink/20 lg:block" aria-hidden />
+    <div ref={ref} className="relative grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+      <div data-line className="pointer-events-none absolute left-8 right-8 top-[52px] hidden h-px border-t border-dashed border-ink/20 lg:block" aria-hidden />
       {STEPS.map((s, i) => (
         <Reveal key={s.title} delay={i * 90}>
           <div className="relative h-full rounded-[24px] border border-line bg-surface p-6 transition-shadow hover:shadow-lift">
             <div className="flex items-center justify-between">
-              <span className="relative flex size-14 items-center justify-center rounded-2xl bg-ink text-white">
+              <span data-step-icon className="relative flex size-14 items-center justify-center rounded-2xl bg-ink text-white">
                 <s.icon className="size-6" />
               </span>
               <span className="display text-[56px] leading-none text-ink/[0.08]">0{i + 1}</span>
@@ -80,6 +95,8 @@ export function StepsSection() {
 /* ------------------------------------------------------------------ security model */
 
 export function SecurityModelSplit() {
+  const ref = useRef<HTMLDivElement>(null)
+  useScrollStagger(ref, 'li', { y: 18, stagger: 0.12, delay: 0.35, start: 'top 75%' })
   const attacker = [
     { label: 'Ciphertext in storage', value: 'e39a410fb7c25d8813fe6a902cd471be075fa9e03b84c61d…' },
     { label: 'Wrapped file key', value: 'MIIBCgKCAQEAu9c3…RSA-OAEP(256 B)…Qw7hIDAQAB' },
@@ -91,8 +108,8 @@ export function SecurityModelSplit() {
     { n: 'budget-2026.xlsx', s: '81 KB' },
   ]
   return (
-    <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-      <Reveal>
+    <div ref={ref} className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+      <Reveal from="left">
         <div className="relative h-full overflow-hidden rounded-[28px] bg-[#1d1e1c] p-8 text-white sm:p-10">
           <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-danger/30 blur-[90px]" aria-hidden />
           <p className="relative text-[13px] font-semibold uppercase tracking-[0.08em] text-coral">What an attacker sees</p>
@@ -108,7 +125,7 @@ export function SecurityModelSplit() {
           </ul>
         </div>
       </Reveal>
-      <Reveal delay={100}>
+      <Reveal from="right" delay={100}>
         <div className="relative h-full overflow-hidden rounded-[28px] border border-line bg-cream p-8 sm:p-10">
           <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-apricot/40 blur-[90px]" aria-hidden />
           <p className="relative text-[13px] font-semibold uppercase tracking-[0.08em] text-brand">What you see</p>
@@ -182,7 +199,7 @@ export function StatsBand() {
       {stats.map((s, i) => (
         <Reveal key={s.l} delay={i * 70} className="bg-surface p-7 sm:p-9">
           <p className="display text-[48px] text-ink sm:text-[64px]">
-            {s.v}
+            <CountUp value={Number(s.v)} onScroll />
             <span className="text-[24px] text-brand sm:text-[30px]">{s.u}</span>
           </p>
           <p className="mt-2 text-[14.5px] text-ink-soft">{s.l}</p>
@@ -206,6 +223,34 @@ const TECH = [
 ]
 
 export function TechStrip() {
+  const wrap = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+
+  useGSAP(
+    () =>
+      withMotion(wrap.current, () => {
+        const drift = gsap.to(track.current, { xPercent: -50, ease: 'none', duration: 38, repeat: -1 })
+        // scrolling the page nudges the marquee faster, then it settles back to its normal speed
+        const trigger = ScrollTrigger.create({
+          onUpdate: (self) => {
+            const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 350, 5)
+            gsap.to(drift, { timeScale: boost, duration: 0.2, overwrite: true, onComplete: () => void gsap.to(drift, { timeScale: 1, duration: 1.4 }) })
+          },
+        })
+        const slow = () => gsap.to(drift, { timeScale: 0.12, duration: 0.5, overwrite: true })
+        const normal = () => gsap.to(drift, { timeScale: 1, duration: 0.8, overwrite: true })
+        const el = wrap.current!
+        el.addEventListener('pointerenter', slow)
+        el.addEventListener('pointerleave', normal)
+        return () => {
+          trigger.kill()
+          el.removeEventListener('pointerenter', slow)
+          el.removeEventListener('pointerleave', normal)
+        }
+      }),
+    { scope: wrap },
+  )
+
   const row = TECH.map((t) => (
     <a
       key={t.name}
@@ -219,8 +264,8 @@ export function TechStrip() {
     </a>
   ))
   return (
-    <div className="group relative overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-      <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused]">
+    <div ref={wrap} className="relative overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+      <div ref={track} className="flex w-max">
         <div className="flex">{row}</div>
         <div className="flex" aria-hidden>
           {row}

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCcw, ShieldAlert, ShieldCheck, Zap } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { gsap, useGSAP } from '@/lib/gsap'
+import { withMotion } from '@/lib/motion'
 import { Button } from '@/components/ui/Button'
 
 const toHex = (buf: ArrayBuffer | Uint8Array) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -49,6 +51,23 @@ export function BitFlipDemo() {
   }
 
   const ok = storedTag !== '' && storedTag === computedTag
+  const verdict = useRef<HTMLDivElement>(null)
+  const seen = useRef(false)
+
+  // The verdict shakes when the tags stop matching and pops back when they match again.
+  useGSAP(
+    () =>
+      withMotion(verdict.current, () => {
+        if (!storedTag) return
+        if (!seen.current) {
+          seen.current = true
+          return
+        }
+        if (ok) gsap.fromTo(verdict.current, { scale: 0.96 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' })
+        else gsap.fromTo(verdict.current, { x: -10 }, { x: 0, duration: 0.7, ease: 'elastic.out(1, 0.25)' })
+      }),
+    { dependencies: [ok, storedTag] },
+  )
 
   return (
     <div className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-card">
@@ -96,6 +115,7 @@ export function BitFlipDemo() {
             <p className={cn('mt-1 break-all font-mono text-[12px]', ok ? 'text-ink-soft' : 'text-danger')}>{computedTag || '…'}</p>
           </div>
           <div
+            ref={verdict}
             role="status"
             aria-live="polite"
             className={cn(

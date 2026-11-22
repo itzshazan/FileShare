@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowRight, Check, Sparkles } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { useDocumentTitle } from '@/hooks'
+import { gsap, SplitText, useGSAP } from '@/lib/gsap'
+import { withMotion } from '@/lib/motion'
 import { FAQS, HOME_FAQ_IDS } from '@/lib/content'
 import { LinkButton } from '@/components/ui/Button'
 import { Accordion } from '@/components/ui/Accordion'
@@ -13,6 +15,31 @@ import { ArrowLink, SecurityModelSplit, StatsBand, StepsSection, TeamGrid, TechS
 export function HomePage() {
   useDocumentTitle('SecureShare · Encrypted file sharing', true)
   const { status } = useAuth()
+  const hero = useRef<HTMLElement>(null)
+
+  // Hero choreography: badge -> headline words rise -> underline draws itself -> copy, buttons, ticks. Then parallax on scroll.
+  useGSAP(
+    () =>
+      withMotion(hero.current, () => {
+        const root = hero.current!
+        const q = (sel: string) => root.querySelector(sel) as HTMLElement
+        const split = SplitText.create(q('[data-hero="h1"]'), { type: 'words' })
+        gsap
+          .timeline({ defaults: { ease: 'power3.out' } })
+          .from(q('[data-hero="eyebrow"]'), { opacity: 0, y: 16, duration: 0.7 })
+          .from(split.words, { opacity: 0, yPercent: 70, rotation: 4, transformOrigin: '0% 100%', stagger: 0.09, duration: 1 }, 0.1)
+          .fromTo(q('[data-underline]'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1, ease: 'power2.inOut' }, 0.85)
+          .from(q('[data-hero="lead"]'), { opacity: 0, y: 24, duration: 0.8 }, 0.55)
+          .from(q('[data-hero="cta"]'), { opacity: 0, y: 20, duration: 0.8 }, 0.7)
+          .from(root.querySelectorAll('[data-hero="points"] li'), { opacity: 0, y: 12, stagger: 0.1, duration: 0.6 }, 0.95)
+
+        const scroll = { trigger: root, start: 'top top', end: 'bottom top' }
+        gsap.to(q('[data-parallax="grid"]'), { yPercent: 18, ease: 'none', scrollTrigger: { ...scroll, scrub: true } })
+        gsap.to(q('[data-parallax="visual"]'), { y: -48, ease: 'none', scrollTrigger: { ...scroll, scrub: 0.6 } })
+        return () => split.revert()
+      }),
+    { scope: hero },
+  )
   const authed = status === 'authenticated'
   const [openFaq, setOpenFaq] = useState<string | null>(HOME_FAQ_IDS[0]!)
   const faqs = HOME_FAQ_IDS.map((id) => FAQS.find((f) => f.id === id)!).map((f) => ({ id: `home-${f.id}`, question: f.q, answer: f.a }))
@@ -20,29 +47,29 @@ export function HomePage() {
   return (
     <>
       {/* 1 · Hero */}
-      <section className="relative overflow-hidden bg-cream">
-        <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_30%,black_10%,transparent_65%)]" aria-hidden />
+      <section ref={hero} className="relative overflow-hidden bg-cream">
+        <div data-parallax="grid" className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_30%,black_10%,transparent_65%)]" aria-hidden />
         <div className="container-x relative grid items-center gap-16 pb-24 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pb-32 lg:pt-24 [&>*]:min-w-0">
           <div>
-            <p className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13.5px] font-medium text-ink-soft shadow-card">
+            <p data-hero="eyebrow" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13.5px] font-medium text-ink-soft shadow-card">
               <Sparkles className="size-4 text-brand" /> Network Security Project · 2026
             </p>
-            <h1 className="display mt-7 animate-fade-up text-[56px] [animation-delay:60ms] sm:text-[72px] lg:text-[80px]">
+            <h1 data-hero="h1" className="display mt-7 text-[56px] sm:text-[72px] lg:text-[80px]">
               Share files.
               <br />
               <span className="relative inline-block italic text-brand">
                 Not secrets.
                 <svg viewBox="0 0 300 14" className="absolute -bottom-2 left-0 w-full text-apricot" preserveAspectRatio="none" aria-hidden>
-                  <path d="M2 10 C 80 2, 200 2, 298 8" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+                  <path data-underline pathLength="1" strokeDasharray="1" d="M2 10 C 80 2, 200 2, 298 8" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
                 </svg>
               </span>
             </h1>
-            <p className="mt-8 max-w-xl animate-fade-up text-[19px] leading-relaxed text-ink-soft [animation-delay:120ms] sm:text-[20px]">
+            <p data-hero="lead" className="mt-8 max-w-xl text-[19px] leading-relaxed text-ink-soft sm:text-[20px]">
               Every file is encrypted with <strong className="font-semibold text-ink">DES-CBC</strong>, its key locked with{' '}
               <strong className="font-semibold text-ink">RSA-2048</strong>, and every download verified with{' '}
               <strong className="font-semibold text-ink">HMAC-SHA-256</strong>.
             </p>
-            <div className="mt-10 flex animate-fade-up flex-col gap-3 [animation-delay:180ms] sm:flex-row">
+            <div data-hero="cta" className="mt-10 flex flex-col gap-3 sm:flex-row">
               {authed ? (
                 <LinkButton to="/app/dashboard" size="lg" iconRight={<ArrowRight className="size-[18px]" />}>
                   Open dashboard
@@ -56,7 +83,7 @@ export function HomePage() {
                 See how it works
               </LinkButton>
             </div>
-            <ul className="mt-8 flex animate-fade-up flex-wrap gap-x-6 gap-y-2 text-[14.5px] text-ink-soft [animation-delay:240ms]">
+            <ul data-hero="points" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[14.5px] text-ink-soft">
               {['Free for students', '500 MB encrypted storage', 'Full audit trail'].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Check className="size-4 text-success" strokeWidth={3} /> {t}
@@ -64,7 +91,7 @@ export function HomePage() {
               ))}
             </ul>
           </div>
-          <div className="animate-fade-up [animation-delay:200ms]">
+          <div data-parallax="visual">
             <HeroVisual />
           </div>
         </div>

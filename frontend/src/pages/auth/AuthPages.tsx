@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -12,13 +13,16 @@ import { authApi } from '@/api/endpoints'
 import { toApiError } from '@/api/client'
 import { USE_MOCK } from '@/lib/constants'
 import { DEMO_EMAIL, DEMO_PASSWORD } from '@/api/mock/db'
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { GoogleIcon, Logo } from '@/components/ui/Logo'
 import { Checkbox, Field, Input, PasswordInput } from '@/components/ui/Field'
 import { PasswordStrength, passwordRules } from '@/components/ui/PasswordStrength'
+import { FullPageLoader } from '@/components/ui/Misc'
 
 function AuthCard({ title, description, children, banner }: { title: string; description?: ReactNode; children: ReactNode; banner?: ReactNode }) {
   return (
     <div className="animate-fade-up rounded-[28px] border border-line bg-surface p-7 shadow-[0_30px_80px_-40px_rgb(29_30_28/0.35)] sm:p-9">
+      <Logo to="/" className="mb-8" />
       {banner}
       <h1 className="display text-[38px]">{title}</h1>
       {description && <p className="mt-2 text-[15.5px] text-ink-soft">{description}</p>}
@@ -41,6 +45,63 @@ function Banner({ tone, children }: { tone: 'info' | 'success' | 'danger' | 'war
       <span>{children}</span>
     </div>
   )
+}
+
+/* ------------------------------------------------------------------ Google sign-in */
+
+const OAUTH_ERRORS: Record<string, string> = {
+  google_unavailable: 'Google sign-in is not available right now.',
+  google_denied: 'Google sign-in was cancelled.',
+  google_failed: 'Google sign-in did not complete. Please try again.',
+  google_email_unverified: 'Google could not verify that e-mail address, so it cannot be used to sign in.',
+  google_email_exists: 'An account with that e-mail already exists. Log in with its password instead (use "Forgot password" if you need to reset it).',
+  account_disabled: 'This account has been disabled.',
+  account_locked: 'This account is temporarily locked after too many failed attempts. Try again later.',
+}
+
+/** "Continue with Google" + an "or" divider. Renders nothing unless the server has Google sign-in configured. */
+function GoogleButton({ next }: { next?: string | null }) {
+  const { data } = useQuery({ queryKey: ['providers'], queryFn: authApi.providers, staleTime: Infinity, retry: false })
+  if (!data?.google) return null
+  // A full-page navigation: the browser is sent to Google and comes back through the API (it never talks to Supabase itself).
+  const href = `/api/auth/google/start${next ? `?next=${encodeURIComponent(next)}` : ''}`
+  return (
+    <>
+      <a href={href} className={buttonClass('secondary', 'lg', 'w-full')}>
+        <GoogleIcon className="size-[18px]" /> Continue with Google
+      </a>
+      <div className="my-6 flex items-center gap-4 text-[13px] text-muted" role="separator">
+        <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+      </div>
+    </>
+  )
+}
+
+/** Where Google sign-in lands: the server put a session token in the URL fragment. Take it, clear the address bar. */
+export function AuthCallbackPage() {
+  useDocumentTitle('Signing you in')
+  const { loginWithToken } = useAuth()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const started = useRef(false)
+
+  useEffect(() => {
+    if (started.current) return // React StrictMode runs effects twice in development; the fragment is gone after the first
+    started.current = true
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('token')
+    window.history.replaceState(null, '', window.location.pathname) // never leave the token in the address bar/history
+    const fail = () => navigate('/login?error=google_failed', { replace: true })
+    if (!token) {
+      fail()
+      return
+    }
+    const next = params.get('next')
+    loginWithToken(token)
+      .then(() => navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : '/app/dashboard', { replace: true }))
+      .catch(fail)
+  }, [loginWithToken, navigate, params])
+
+  return <FullPageLoader />
 }
 
 /* ------------------------------------------------------------------ login */
@@ -66,6 +127,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [lockedFor, setLockedFor] = useState(0)
   const reason = REASONS[params.get('reason') ?? '']
+  const oauthError = OAUTH_ERRORS[params.get('error') ?? '']
   const next = params.get('next')
 
   const {
@@ -110,6 +172,7 @@ export function LoginPage() {
       banner={
         <>
           {reason && <Banner tone={reason[1]}>{reason[0]}</Banner>}
+          {oauthError && <Banner tone="danger">{oauthError}</Banner>}
           {params.get('registered') === '1' && <Banner tone="success">Account created. Please log in.</Banner>}
           {lockedFor > 0 && (
             <Banner tone="danger">
@@ -124,6 +187,7 @@ export function LoginPage() {
         </>
       }
     >
+      <GoogleButton next={next} />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <Field label="Email" error={errors.email?.message}>
           {(id, d) => <Input id={id} type="email" autoComplete="email" aria-describedby={d} invalid={!!errors.email} placeholder="you@example.com" {...register('email')} />}
@@ -230,6 +294,7 @@ export function RegisterPage() {
 
   return (
     <AuthCard title="Create your account" description="Free for students. Takes under a minute." banner={error && <Banner tone="danger">{error}</Banner>}>
+      <GoogleButton />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <Field label="Full name" error={errors.full_name?.message}>
           {(id, d) => <Input id={id} autoComplete="name" aria-describedby={d} invalid={!!errors.full_name} {...register('full_name')} />}

@@ -71,6 +71,8 @@ function publicUser(u: DbUser): User {
     last_login_at: u.prev_login_at,
     last_login_ip: u.last_login_ip,
     failed_attempts_since_login: u.failed_before_login ?? 0,
+    has_password: true,
+    google_linked: false,
     password_changed_at: u.password_changed_at,
     created_at: u.created_at,
   }
@@ -231,6 +233,8 @@ const visibleAudit = (user: DbUser) => db().audit.filter((a) => a.user_id === us
 // ---------------------------------------------------------------- auth
 
 route('GET', '/health', () => ({ status: 'ok' }), { auth: false })
+// Google sign-in needs the real backend + Supabase; the mock never offers it.
+route('GET', '/auth/providers', () => ({ google: false }), { auth: false })
 
 route(
   'POST',

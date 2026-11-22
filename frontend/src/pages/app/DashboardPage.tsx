@@ -20,7 +20,10 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
+import { useRef } from 'react'
 import { cn } from '@/lib/cn'
+import { useReadyStagger } from '@/lib/motion'
+import { CountUp } from '@/components/ui/CountUp'
 import { formatBytes, formatDate, formatDateTime, formatExpiry, formatWhen, greeting, isExpiringSoon } from '@/lib/format'
 import { useDocumentTitle, useLocalStorage } from '@/hooks'
 import { useAuth } from '@/auth/AuthContext'
@@ -36,7 +39,7 @@ import { useDownload } from '@/components/files/useFileActions'
 
 function StatCard({ to, icon, label, value, children, tint }: { to: string; icon: ReactNode; label: string; value: ReactNode; children?: ReactNode; tint: string }) {
   return (
-    <Link to={to} className="group card relative overflow-hidden p-4 shadow-card sm:p-5 transition-all hover:-translate-y-0.5 hover:shadow-lift">
+    <Link to={to} data-stat className="group card relative overflow-hidden p-4 shadow-card sm:p-5 transition-all hover:-translate-y-0.5 hover:shadow-lift">
       <div className="flex items-start justify-between">
         <span className={cn('flex size-11 items-center justify-center rounded-2xl [&>svg]:size-5', tint)}>{icon}</span>
         <ArrowUpRight className="size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
@@ -102,6 +105,10 @@ export function DashboardPage() {
   const { download, busyId } = useDownload()
   const [dismissed, setDismissed] = useLocalStorage('ss.onboardingDismissed', false)
   const [now] = useState(() => new Date())
+  const statsRef = useRef<HTMLDivElement>(null)
+  const recentRef = useRef<HTMLDivElement>(null)
+  useReadyStagger(statsRef, '[data-stat]', !!data, { y: 22, stagger: 0.09, duration: 0.7 })
+  useReadyStagger(recentRef, 'li', !isLoading && !!data)
 
   const firstName = (data?.user.full_name ?? user?.full_name ?? '').split(' ')[0]
   const s = data?.stats
@@ -139,7 +146,7 @@ export function DashboardPage() {
       {s && s.my_files === 0 && !dismissed && <Onboarding fileCount={s.my_files} onDismiss={() => setDismissed(true)} />}
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div ref={statsRef} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {isLoading || !s ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="card p-5">
@@ -150,20 +157,20 @@ export function DashboardPage() {
           ))
         ) : (
           <>
-            <StatCard to="/app/files/mine" icon={<Folder />} label="My files" value={s.my_files} tint="bg-brand-soft text-brand" />
-            <StatCard to="/app/files/mine?sort=size&order=desc" icon={<HardDrive />} label="Storage used" value={formatBytes(s.storage_used_bytes)} tint="bg-info-soft text-info">
+            <StatCard to="/app/files/mine" icon={<Folder />} label="My files" value={<CountUp value={s.my_files} />} tint="bg-brand-soft text-brand" />
+            <StatCard to="/app/files/mine?sort=size&order=desc" icon={<HardDrive />} label="Storage used" value={<CountUp value={s.storage_used_bytes} format={formatBytes} />} tint="bg-info-soft text-info">
               <ProgressBar value={Math.max(storagePct, s.storage_used_bytes ? 1.5 : 0)} className="mt-3 h-1.5" label="Storage used" />
               <p className="mt-1.5 text-[12.5px] text-muted">
                 {storagePct < 1 && s.storage_used_bytes > 0 ? '<1' : storagePct.toFixed(0)}% of {formatBytes(s.storage_quota_bytes)}
               </p>
             </StatCard>
-            <StatCard to="/app/files/shared-by-me" icon={<Share2 />} label="Shared by me" value={s.shared_by_me_active} tint="bg-success-soft text-success" />
-            <StatCard to="/app/files/shared-with-me" icon={<Inbox />} label="Shared with me" value={s.shared_with_me_active} tint="bg-[#7c5cd6]/10 text-[#7c5cd6]" />
+            <StatCard to="/app/files/shared-by-me" icon={<Share2 />} label="Shared by me" value={<CountUp value={s.shared_by_me_active} />} tint="bg-success-soft text-success" />
+            <StatCard to="/app/files/shared-with-me" icon={<Inbox />} label="Shared with me" value={<CountUp value={s.shared_with_me_active} />} tint="bg-[#7c5cd6]/10 text-[#7c5cd6]" />
           </>
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <div ref={recentRef} className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         {/* Recent files */}
         <Card title="Recent files" padded={false} action={<LinkButton to="/app/files/mine" variant="link" size="sm" iconRight={<ArrowRight className="size-4" />}>View all</LinkButton>}>
           {isLoading ? (

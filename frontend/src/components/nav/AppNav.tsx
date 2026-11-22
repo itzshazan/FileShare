@@ -24,6 +24,8 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { gsap, useGSAP } from '@/lib/gsap'
+import { withMotion } from '@/lib/motion'
 import { formatBytes, formatRelative } from '@/lib/format'
 import { APP_VERSION } from '@/lib/constants'
 import { dashboardApi, notificationsApi } from '@/api/endpoints'
@@ -205,6 +207,24 @@ export function useOpenNotification() {
 function NotificationBell() {
   const qc = useQueryClient()
   const unread = useUnreadCount().data?.count ?? 0
+  const icon = useRef<HTMLSpanElement>(null)
+  const prevUnread = useRef(unread)
+
+  // The bell swings when a new notification arrives (not on first load, not when notifications are read).
+  useGSAP(
+    () =>
+      withMotion(icon.current, () => {
+        if (unread > prevUnread.current) {
+          gsap.fromTo(
+            icon.current,
+            { rotation: 0, transformOrigin: '50% 0%' },
+            { keyframes: [{ rotation: 18 }, { rotation: -14 }, { rotation: 9 }, { rotation: -5 }, { rotation: 0 }], duration: 0.9, ease: 'power1.inOut' },
+          )
+        }
+        prevUnread.current = unread
+      }),
+    { dependencies: [unread] },
+  )
   const latest = useQuery({ queryKey: ['notifications', 'latest'], queryFn: () => notificationsApi.list({ limit: 5 }) })
   const open = useOpenNotification()
   const readAll = useMutation({
@@ -227,7 +247,9 @@ function NotificationBell() {
           className={cn('relative flex size-10 items-center justify-center rounded-full transition-colors hover:bg-ink/5', isOpen && 'bg-ink/5')}
           {...aria}
         >
-          {unread ? <BellRing className="size-5" /> : <Bell className="size-5" />}
+          <span ref={icon} className="inline-flex">
+            {unread ? <BellRing className="size-5" /> : <Bell className="size-5" />}
+          </span>
           {unread > 0 && (
             <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10.5px] font-bold leading-[18px] text-white ring-2 ring-surface">
               {unread > 9 ? '9+' : unread}

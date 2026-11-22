@@ -1,6 +1,7 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { gsap, useGSAP } from '@/lib/gsap'
 
 export interface AccordionItemDef {
   id: string
@@ -32,6 +33,36 @@ export function Accordion({
 
 function AccordionRow({ item, open, onToggle, variant }: { item: AccordionItemDef; open: boolean; onToggle: () => void; variant: 'card' | 'plain' }) {
   const panelId = useId()
+  const panel = useRef<HTMLDivElement>(null)
+  const prevOpen = useRef(open)
+  const [closing, setClosing] = useState(false) // keeps the panel visible while it animates shut
+
+  useGSAP(
+    () => {
+      const el = panel.current
+      if (!el) return
+      if (prevOpen.current === open) return // nothing changed (mount, or React StrictMode's second run): no animation
+      prevOpen.current = open
+      const collapsed = { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, overflow: 'hidden' }
+      gsap.killTweensOf(el)
+      if (open) {
+        gsap.fromTo(el, collapsed, { height: 'auto', paddingTop: '', paddingBottom: '', opacity: 1, duration: 0.5, ease: 'power3.out', clearProps: 'height,paddingTop,paddingBottom,opacity,overflow' })
+      } else {
+        setClosing(true)
+        gsap.to(el, {
+          ...collapsed,
+          duration: 0.35,
+          ease: 'power2.inOut',
+          onComplete: () => {
+            setClosing(false)
+            gsap.set(el, { clearProps: 'height,paddingTop,paddingBottom,opacity,overflow' })
+          },
+        })
+      }
+    },
+    { dependencies: [open] },
+  )
+
   return (
     <div
       id={item.id}
@@ -60,7 +91,7 @@ function AccordionRow({ item, open, onToggle, variant }: { item: AccordionItemDe
           </span>
         </button>
       </h3>
-      <div id={panelId} role="region" hidden={!open} className={cn('text-[15.5px] leading-relaxed text-ink-soft', variant === 'card' ? 'px-6 pb-6' : 'pb-6 pr-12')}>
+      <div ref={panel} id={panelId} role="region" hidden={!open && !closing} className={cn('text-[15.5px] leading-relaxed text-ink-soft', variant === 'card' ? 'px-6 pb-6' : 'pb-6 pr-12')}>
         {item.answer}
         {item.extra}
       </div>

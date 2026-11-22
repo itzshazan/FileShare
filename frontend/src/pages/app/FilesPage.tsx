@@ -21,7 +21,9 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useRef } from 'react'
 import { cn } from '@/lib/cn'
+import { useReadyStagger } from '@/lib/motion'
 import { formatBytes, formatDateTime, formatExpiry, formatWhen, isExpiringSoon } from '@/lib/format'
 import { TYPE_FILTERS } from '@/lib/fileIcons'
 import { useDebounce, useDocumentTitle, useLocalStorage } from '@/hooks'
@@ -202,6 +204,7 @@ function Checkbox({ checked, onChange, label, indeterminate }: { checked: boolea
 }
 
 function MyFiles() {
+  const card = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { openUpload } = useUI()
   const { download } = useDownload()
@@ -225,6 +228,7 @@ function MyFiles() {
     placeholderData: keepPreviousData,
   })
   const items = query.data?.items ?? []
+  useReadyStagger(card, 'tbody tr, ul > li', !query.isLoading)
   useEffect(() => setSelected(new Set()), [q, type, sort, order, page])
 
   const allSelected = items.length > 0 && items.every((f) => selected.has(f.id))
@@ -292,7 +296,7 @@ function MyFiles() {
         </div>
       )}
 
-      <div className="card overflow-hidden shadow-card">
+      <div ref={card} className="card overflow-hidden shadow-card">
         {query.isLoading ? (
           <SkeletonRows rows={6} />
         ) : query.isError ? (
@@ -433,6 +437,7 @@ function MyFiles() {
 /* ------------------------------------------------------------------ Shared with me */
 
 function SharedWithMe() {
+  const card = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const refresh = useRefreshFiles()
   const { download, busyId } = useDownload()
@@ -456,13 +461,14 @@ function SharedWithMe() {
     onError: (e) => toast.error(toApiError(e).detail),
   })
   const items = query.data?.items ?? []
+  useReadyStagger(card, 'tbody tr, ul > li', !query.isLoading)
 
   return (
     <>
       <div className="mb-4">
         <SearchBox value={q} onChange={(v) => setParams({ q: v })} placeholder="Search shared files" />
       </div>
-      <div className="card overflow-hidden shadow-card">
+      <div ref={card} className="card overflow-hidden shadow-card">
         {query.isLoading ? (
           <SkeletonRows />
         ) : query.isError ? (
@@ -575,6 +581,7 @@ const STATUS_CHIPS: { value: '' | ShareStatus; label: string }[] = [
 ]
 
 function SharedByMe() {
+  const card = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const [params, setParams] = useParams()
   const status = (params.get('status') ?? '') as '' | ShareStatus
@@ -588,6 +595,7 @@ function SharedByMe() {
     placeholderData: keepPreviousData,
   })
   const items = query.data?.items ?? []
+  useReadyStagger(card, 'tbody tr, ul > li', !query.isLoading)
 
   const actions = (s: Share) => (
     <div className="flex justify-end gap-1">
@@ -631,7 +639,7 @@ function SharedByMe() {
           </button>
         ))}
       </div>
-      <div className="card overflow-hidden shadow-card">
+      <div ref={card} className="card overflow-hidden shadow-card">
         {query.isLoading ? (
           <SkeletonRows />
         ) : query.isError ? (

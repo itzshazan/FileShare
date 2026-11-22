@@ -27,6 +27,7 @@ export const authApi = {
     data<{ detail: string }>(http.post('/auth/change-password', body)),
   deleteAccount: (body: { password: string; confirm: 'DELETE' }) => data<void>(http.delete('/auth/me', { data: body })),
   refresh: () => data<TokenResponse>(http.post('/auth/refresh')),
+  providers: () => data<{ google: boolean }>(http.get('/auth/providers')),
   forgotPassword: (email: string) => data<{ detail: string }>(http.post('/auth/forgot-password', { email })),
   resetPassword: (token: string, new_password: string) =>
     data<{ detail: string }>(http.post('/auth/reset-password', { token, new_password })),

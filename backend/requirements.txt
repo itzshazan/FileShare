@@ -1,0 +1,14 @@
+# SecureShare backend runtime dependencies.
+# Versions listed are the minimums the code was developed and tested against (Python 3.14).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0.36,<2.1        # 2.1 ships Cython modules that some locked-down Windows PCs block
+psycopg[binary]>=3.2           # PostgreSQL driver (Supabase)
+pydantic>=2.9
+pydantic-settings>=2.5
+pyjwt>=2.9
+argon2-cffi>=23.1              # Argon2id password hashing
+cryptography>=44               # DES-CBC (via TripleDES), RSA-OAEP, AES-256-GCM
+python-multipart>=0.0.18       # multipart/form-data uploads
+httpx>=0.27                    # outgoing e-mail (Resend)
+supabase>=2.10                 # Supabase Storage (only imported when STORAGE_BACKEND=supabase)

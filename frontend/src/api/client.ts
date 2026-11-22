@@ -45,7 +45,16 @@ export const onUnauthorized = (fn: () => void) => {
 
 http.interceptors.response.use(
   (r) => r,
-  (error: AxiosError<{ detail?: unknown }>) => {
+  async (error: AxiosError<{ detail?: unknown }>) => {
+    // Downloads use responseType "blob", so an error body arrives as a Blob: read the JSON `detail` out of it.
+    const body: unknown = error.response?.data
+    if (body instanceof Blob && error.response) {
+      try {
+        error.response.data = JSON.parse(await body.text())
+      } catch {
+        /* not JSON: keep the generic message */
+      }
+    }
     const status = error.response?.status ?? 0
     const url = error.config?.url ?? ''
     if (status === 401 && tokenStore.get() && !url.startsWith('/auth/login')) {
