@@ -4,7 +4,8 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 export const STORAGE_QUOTA_BYTES = 500 * 1024 * 1024
 export const GITHUB_URL = import.meta.env.VITE_GITHUB_URL ?? 'https://github.com/'
 export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL ?? 'secureshare.team@example.com'
-export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+// Unset: mock data in local development only. A deployed build must never silently run on fake data.
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK ? import.meta.env.VITE_USE_MOCK !== 'false' : import.meta.env.DEV
 export const APP_VERSION = 'v1.0.0'
 
 export const ALLOWED_EXTENSIONS = ['.pdf', '.txt', '.docx', '.xlsx', '.pptx', '.png', '.jpg', '.jpeg', '.zip', '.csv']
