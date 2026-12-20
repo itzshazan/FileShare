@@ -10,6 +10,7 @@ import {
   Folder,
   Globe,
   Inbox,
+  Keyboard,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -37,6 +38,7 @@ import { Avatar, ProgressBar } from '@/components/ui/Misc'
 import { Button, IconButton } from '@/components/ui/Button'
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/Dropdown'
 import { Kbd } from '@/components/ui/Badge'
+import './workspace.css'
 
 export function useDashboardSummary() {
   return useQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.summary, staleTime: 30_000 })
@@ -58,10 +60,29 @@ export function Sidebar() {
   const unread = useUnreadCount().data?.count ?? 0
   const { logout } = useAuth()
   const { sidebarOpen, setSidebarOpen } = useUI()
+  const sidebar = useRef<HTMLElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
 
   useEffect(() => setSidebarOpen(false), [location.pathname, setSidebarOpen])
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const trigger = document.querySelector<HTMLButtonElement>('[aria-controls="app-sidebar"]')
+    const desktop = matchMedia('(min-width: 64rem)')
+    const close = () => setSidebarOpen(false)
+    if (desktop.matches) return close()
+    sidebar.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    desktop.addEventListener('change', close)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      desktop.removeEventListener('change', close)
+      document.removeEventListener('keydown', onKey)
+      trigger?.focus({ preventScroll: true })
+    }
+  }, [sidebarOpen, setSidebarOpen])
 
   const stats = data?.stats
   const items = [
@@ -87,8 +108,10 @@ export function Sidebar() {
       />
       <aside
         id="app-sidebar"
+        ref={sidebar}
+        data-open={sidebarOpen}
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-line bg-surface transition-transform duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:w-[76px] lg:translate-x-0 xl:w-[248px]',
+          'workspace-nav fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col transition-transform duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:w-[76px] lg:translate-x-0 xl:w-[248px]',
           sidebarOpen ? 'translate-x-0 shadow-modal' : '-translate-x-full',
         )}
         aria-label="App navigation"
@@ -96,7 +119,7 @@ export function Sidebar() {
         <div className="flex h-16 shrink-0 items-center justify-between px-5 lg:justify-center lg:px-0 xl:justify-start xl:px-5">
           <Link to="/app/dashboard" aria-label="SecureShare dashboard" className="flex items-center gap-2.5">
             <LogoMark />
-            <span className="text-[18px] font-bold tracking-[-0.02em] lg:hidden xl:inline">SecureShare</span>
+            <span className="text-[23px] font-extrabold tracking-[-0.05em] lg:hidden xl:inline">SecureShare</span>
           </Link>
           <IconButton aria-label="Close navigation" className="lg:hidden" onClick={() => setSidebarOpen(false)}>
             <X className="size-5" />
@@ -104,23 +127,22 @@ export function Sidebar() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-3">
-          <ul className="space-y-0.5">
+          <ul className="space-y-1">
             {items.map((it) => {
               const active = location.pathname.startsWith(it.match)
               return (
-                <li key={it.to}>
+                <li key={it.to} className={it.match === '/app/activity' || it.match === '/app/settings' ? 'workspace-divider' : undefined}>
                   <NavLink
                     to={it.to}
                     title={it.label}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors lg:justify-center xl:justify-start',
-                      active ? 'bg-brand-soft text-ink' : 'text-ink-soft hover:bg-ink/[0.04] hover:text-ink',
+                      active ? 'bg-brand font-bold text-black' : 'text-ink-soft hover:bg-white/10 hover:text-ink',
                     )}
                   >
-                    {active && <span className="absolute -left-3 top-2 h-7 w-1 rounded-r-full bg-brand" aria-hidden />}
                     <span className="relative">
-                      <it.icon className={cn('size-5', active ? 'text-brand' : 'text-muted group-hover:text-ink')} />
+                      <it.icon className="size-5" />
                       {it.dot && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="New alerts" />}
                       {it.badge !== undefined && (
                         <span className="absolute -right-2 -top-2 hidden min-w-4 rounded-full bg-brand px-1 text-center text-[10px] font-bold leading-4 text-white lg:block xl:hidden">
@@ -130,7 +152,7 @@ export function Sidebar() {
                     </span>
                     <span className="flex-1 lg:hidden xl:inline">{it.label}</span>
                     {it.badge !== undefined && (
-                      <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold lg:hidden xl:inline', it.accent ? 'bg-brand text-white' : 'bg-ink/[0.06] text-muted')}>
+                      <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold lg:hidden xl:inline', active ? 'bg-black/10' : it.accent ? 'bg-brand text-black' : 'bg-white/10 text-ink')}>
                         {it.badge}
                       </span>
                     )}
@@ -361,7 +383,7 @@ function UserMenu() {
 }
 
 export function Topbar() {
-  const { openUpload, setSidebarOpen, sidebarOpen } = useUI()
+  const { openUpload, setSidebarOpen, sidebarOpen, setShortcutsOpen } = useUI()
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
@@ -379,7 +401,7 @@ export function Topbar() {
   }, [])
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-xl sm:px-6">
+    <header className="workspace-bar sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
       <IconButton aria-label="Open navigation" aria-expanded={sidebarOpen} aria-controls="app-sidebar" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
         <Menu className="size-5" />
       </IconButton>
@@ -420,9 +442,17 @@ export function Topbar() {
         <IconButton aria-label="Search files" className="md:hidden" onClick={() => navigate('/app/files/mine')}>
           <Search className="size-5" />
         </IconButton>
-        <Button size="sm" className="h-9 px-3 sm:px-4" icon={<Plus className="size-4" strokeWidth={2.5} />} onClick={openUpload} aria-label="Upload files">
-          <span className="hidden sm:inline">Upload</span>
-        </Button>
+        {location.pathname === '/app/dashboard' ? (
+          <div className="hidden md:block">
+            <IconButton aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => setShortcutsOpen(true)}>
+              <Keyboard className="size-5" />
+            </IconButton>
+          </div>
+        ) : (
+          <Button size="sm" className="h-9 px-3 sm:px-4" icon={<Plus className="size-4" strokeWidth={2.5} />} onClick={openUpload} aria-label="Upload files">
+            <span className="hidden sm:inline">Upload</span>
+          </Button>
+        )}
         <NotificationBell />
         <UserMenu />
       </div>

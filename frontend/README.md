@@ -12,26 +12,12 @@ npm run dev        # http://localhost:5173
 npm run build      # typecheck + production build into dist/
 ```
 
-## Mock backend (no FastAPI needed yet)
+## API
 
-`VITE_USE_MOCK=true` (the default in `.env`) plugs an in-browser mock into axios
-(`src/api/mock/`). It implements every endpoint from spec §9 (auth, lockout,
-files, shares, audit, notifications, contact) and stores its data in
-`localStorage` (`ss.mockdb`).
-
-- Demo login: `demo@secureshare.dev` / `SecureShare2026` (the login page has a one-click fill button).
-- Other seeded users: `shivam.ojha@secureshare.dev` and `shivam@secureshare.dev`, same password.
-- `tamper-demo.zip` is seeded as a tampered file. Downloading it shows the integrity-failure flow.
-- To reset the demo data, run `localStorage.removeItem('ss.mockdb')` in the browser console.
-
-## Real backend
-
-The FastAPI backend lives in `../backend` (setup in `../backend/README.md`). Set `VITE_USE_MOCK=false` in `.env`
-and start it on port 8000: requests to `/api` are proxied to `http://127.0.0.1:8000` (see `vite.config.ts`).
-No page code changes are needed because every page goes through `src/api/endpoints.ts`. After
-`python -m scripts.seed_demo` the same demo login works against the real backend.
-The **Continue with Google** button appears on the login and register pages only when the backend reports Google sign-in
-as configured (`GET /api/auth/providers`); the mock backend never offers it.
+Start [FastAPI](../backend/README.md) on port 8000 alongside the frontend.
+Vite proxies requests under `/api` to `http://127.0.0.1:8000`.
+Account and file operations use the API through `src/api/endpoints.ts`.
+The **Continue with Google** button appears when `GET /api/auth/providers` reports that Google sign-in is configured.
 
 ## Design
 
@@ -45,7 +31,7 @@ live in `src/index.css`, and dark mode overrides the same CSS variables.
 
 ```
 src/
-  api/         axios client, typed endpoints, mock backend
+  api/         axios client and typed endpoints
   auth/        AuthContext, route guards, session timer
   components/
     ui/        Button, Field, Modal, Tabs, Dropdown, Badge, Accordion, …

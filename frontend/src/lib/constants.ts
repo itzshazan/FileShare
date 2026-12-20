@@ -4,8 +4,6 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 export const STORAGE_QUOTA_BYTES = 500 * 1024 * 1024
 export const GITHUB_URL = import.meta.env.VITE_GITHUB_URL ?? 'https://github.com/'
 export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL ?? 'secureshare.team@example.com'
-// Unset: mock data in local development only. A deployed build must never silently run on fake data.
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK ? import.meta.env.VITE_USE_MOCK !== 'false' : import.meta.env.DEV
 export const APP_VERSION = 'v1.0.0'
 
 export const ALLOWED_EXTENSIONS = ['.pdf', '.txt', '.docx', '.xlsx', '.pptx', '.png', '.jpg', '.jpeg', '.zip', '.csv']
@@ -31,6 +29,7 @@ export function expiryToIso(choice: string, custom?: string): string | null {
 export const TEAM = [
   {
     name: 'Shazan',
+    portrait: '/home/shazan.webp',
     roll: '2K24CSUN01301',
     role: 'Crypto & backend',
     focus: 'DES-CBC, RSA key wrap, Supabase Storage',
@@ -41,6 +40,7 @@ export const TEAM = [
   },
   {
     name: 'Shivam Ojha',
+    portrait: '/home/shivam-ojha.png',
     roll: '2K25CSUL01009',
     role: 'Auth, sharing & database',
     focus: 'Argon2id, JWT, shares, notifications',

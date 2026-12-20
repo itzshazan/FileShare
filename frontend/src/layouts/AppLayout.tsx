@@ -25,12 +25,12 @@ export const SHORTCUTS: [string[], string][] = [
 
 function useKeyboardShortcuts() {
   const navigate = useNavigate()
-  const { openUpload, setShortcutsOpen, uploadOpen } = useUI()
+  const { openUpload, setShortcutsOpen, uploadOpen, sidebarOpen } = useUI()
   const pendingG = useRef(0)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey || sidebarOpen) return
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, [contenteditable=true], [role=dialog]') || uploadOpen) return
       const k = e.key.toLowerCase()
@@ -50,7 +50,7 @@ function useKeyboardShortcuts() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [navigate, openUpload, setShortcutsOpen, uploadOpen])
+  }, [navigate, openUpload, setShortcutsOpen, uploadOpen, sidebarOpen])
 }
 
 export function ShortcutsModal() {
@@ -136,17 +136,18 @@ function SessionExpiringModal() {
 export function AppLayout() {
   useTheme()
   useKeyboardShortcuts()
+  const { sidebarOpen } = useUI()
   const online = useOnline()
   const { pathname } = useLocation()
   const section = pathname.split('/').slice(0, 3).join('/') // /app/files, /app/settings ...: tabs inside a page do not re-fade the page
 
   return (
     <div className="flex min-h-screen bg-cream text-ink">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
+      <a href="#main" inert={sidebarOpen} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
         Skip to content
       </a>
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" inert={sidebarOpen}>
         {!online && (
           <div role="status" className="flex items-center justify-center gap-2 bg-warning px-4 py-2 text-[14px] font-semibold text-white">
             <WifiOff className="size-4" /> You are offline

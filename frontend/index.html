@@ -2,16 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=3" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+    <link rel="manifest" href="/site.webmanifest?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#FA5D00" />
+    <meta name="theme-color" content="#ff5a08" />
     <meta name="description" content="SecureShare encrypts every file with DES-CBC, protects its key with RSA-2048 and verifies every download with HMAC-SHA-256." />
-    <meta property="og:title" content="SecureShare · Share files. Not secrets." />
+    <meta property="og:title" content="SecureShare · Share files. Keep control." />
     <meta property="og:description" content="Encrypted file sharing with hybrid encryption, tamper detection and a full audit trail." />
     <meta property="og:type" content="website" />
     <title>SecureShare · Encrypted file sharing</title>
@@ -24,8 +24,105 @@
         if (dark) document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
+    <style>
+      /* Opening animation (markup at the top of <body>). The script below turns it on, so it never shows without JavaScript. */
+      #intro { display: none; }
+      html[data-intro] #intro { --s: clamp(72px, 13vmin, 124px); display: block; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; }
+      .intro-panel { position: absolute; left: 0; width: 100%; height: 50.5%; }
+      .intro-panel.top { top: 0; background: radial-gradient(circle 80vmax at 50% 100%, #3a1305, #0b0a09 58%); }
+      .intro-panel.bottom { bottom: 0; background: radial-gradient(circle 80vmax at 50% 0, #3a1305, #0b0a09 58%); }
+      .intro-glow { position: absolute; left: 50%; top: 50%; width: 72vmin; height: 72vmin; margin: -36vmin 0 0 -36vmin; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 90, 8, 0.34), rgba(255, 90, 8, 0)); animation: intro-glow 1.2s ease-out 0.45s both, intro-breathe 2.4s ease-in-out 1.65s infinite alternate; }
+      .intro-ring, #intro-mark { position: absolute; inset: 0; margin: auto; width: var(--s); height: var(--s); }
+      .intro-ring { border-radius: 50%; border: 2px solid #ff6a18; opacity: 0; animation: intro-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.86s; }
+      #intro-mark svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 50%; animation: intro-click 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.8s; }
+      .intro-a, .intro-b { animation: intro-a 0.85s cubic-bezier(0.16, 1.35, 0.3, 1) 0.12s both; }
+      .intro-b { animation-name: intro-b; }
+      @keyframes intro-a { from { opacity: 0; transform: translateX(-26px); } }
+      @keyframes intro-b { from { opacity: 0; transform: translateX(26px); } }
+      @keyframes intro-click { 35% { transform: scale(0.9); } 70% { transform: scale(1.04); } }
+      @keyframes intro-ring { from { opacity: 0.9; transform: scale(0.8); } to { opacity: 0; transform: scale(2.6); } }
+      @keyframes intro-glow { from { opacity: 0; transform: scale(0.5); } }
+      @keyframes intro-breathe { from { opacity: 1; transform: none; } to { opacity: 0.55; transform: scale(1.12); } }
+    </style>
+    <script>
+      // Opening animation: plays on every full page load, except inside the signed-in app and on the Google return page.
+      // The app calls window.__introLeave() once its first screen is ready (src/lib/intro.ts).
+      (function () {
+        var html = document.documentElement;
+        if (/^\/(app|auth)(\/|$)/.test(location.pathname)) {
+          document.addEventListener('DOMContentLoaded', function () { var intro = document.getElementById('intro'); if (intro) intro.remove(); });
+          return;
+        }
+        html.setAttribute('data-intro', 'on');
+        var start = Date.now(), leaving = false;
+        var MIN_MS = 1300, OUT_MS = 1850, EASE = 'cubic-bezier(.76,0,.24,1)';
+        function hold(e) { e.preventDefault(); }
+        addEventListener('wheel', hold, { passive: false });
+        addEventListener('touchmove', hold, { passive: false });
+        function done() {
+          html.removeAttribute('data-intro');
+          var intro = document.getElementById('intro');
+          if (intro) intro.remove();
+        }
+        function exit() {
+          removeEventListener('wheel', hold);
+          removeEventListener('touchmove', hold);
+          var intro = document.getElementById('intro');
+          if (!intro || !intro.animate) return done();
+          html.setAttribute('data-intro', 'out');
+          var mark = document.getElementById('intro-mark');
+          // The screen opens along the middle like a door, lit from inside.
+          var slide = { duration: 1000, delay: 80, easing: EASE, fill: 'forwards' };
+          intro.querySelector('.top').animate([{ transform: 'none', boxShadow: '0 0 0 rgba(255,90,8,0)' }, { transform: 'translateY(-101%)', boxShadow: '0 12px 70px rgba(255,90,8,.5)' }], slide);
+          intro.querySelector('.bottom').animate([{ transform: 'none', boxShadow: '0 0 0 rgba(255,90,8,0)' }, { transform: 'translateY(101%)', boxShadow: '0 -12px 70px rgba(255,90,8,.5)' }], slide);
+          intro.querySelector('.intro-glow').animate([{ opacity: 0 }], { duration: 450, fill: 'forwards' });
+          intro.querySelector('.intro-ring').animate([{ opacity: 0 }], { duration: 200, fill: 'forwards' });
+          // The S flies into the navbar logo, then the name unrolls from it.
+          var logo = document.querySelector('[data-intro-logo] img');
+          var from = mark.getBoundingClientRect(), to = logo && logo.getBoundingClientRect();
+          if (to && to.width > 4 && to.top >= 0 && to.bottom <= innerHeight) {
+            var dx = to.left + to.width / 2 - (from.left + from.width / 2);
+            var dy = to.top + to.height / 2 - (from.top + from.height / 2);
+            mark.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + to.width / from.width + ')' }], { duration: 1000, delay: 60, easing: EASE, fill: 'forwards' });
+            mark.animate([{ opacity: 0 }], { duration: 160, delay: 1080, fill: 'forwards' });
+            logo.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1080 });
+            var name = logo.closest('[data-intro-logo]');
+            var keep = Math.ceil(to.right - name.getBoundingClientRect().left) + 2;
+            name.animate([{ clipPath: 'inset(-40% calc(100% - ' + keep + 'px) -40% -40%)' }, { clipPath: 'inset(-40% -10% -40% -40%)' }], { duration: 750, delay: 880, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+          } else {
+            mark.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.55)', opacity: 0 }], { duration: 700, delay: 60, easing: EASE, fill: 'forwards' });
+          }
+          setTimeout(done, OUT_MS);
+        }
+        window.__introLeave = function () {
+          if (leaving) return;
+          leaving = true;
+          setTimeout(exit, Math.max(0, MIN_MS - (Date.now() - start)));
+        };
+        setTimeout(window.__introLeave, 7000); // never hold the page if the app is slow or fails to start
+      })();
+    </script>
   </head>
   <body>
+    <div id="intro" aria-hidden="true">
+      <div class="intro-panel top"></div>
+      <div class="intro-panel bottom"></div>
+      <div class="intro-glow"></div>
+      <div class="intro-ring"></div>
+      <div id="intro-mark">
+        <svg viewBox="0 0 64 64" width="64" height="64">
+          <defs>
+            <linearGradient id="intro-g" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#ff8928" />
+              <stop offset=".58" stop-color="#ff5900" />
+              <stop offset="1" stop-color="#ec3e00" />
+            </linearGradient>
+          </defs>
+          <path class="intro-a" fill="url(#intro-g)" d="M1 22C1 12 9 5 20 5H62L49 18H21A4 4 0 0 0 21 26H35L23 38H20C10 38 1 32 1 22Z" />
+          <path class="intro-b" fill="url(#intro-g)" d="M63 42C63 52 55 59 44 59H2L15 46H43A4 4 0 0 0 43 38H29L41 26H44C54 26 63 32 63 42Z" />
+        </svg>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

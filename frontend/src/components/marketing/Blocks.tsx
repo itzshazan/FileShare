@@ -286,9 +286,13 @@ export function TeamGrid({ detailed }: { detailed?: boolean }) {
             <div className="relative flex h-44 items-end justify-center overflow-hidden bg-cream">
               <div className="bg-grid absolute inset-0 opacity-60" aria-hidden />
               <div className={cn('absolute -bottom-20 size-56 rounded-full opacity-25 blur-2xl', avatarTint(m.name))} aria-hidden />
-              <span className={cn('relative mb-[-28px] flex size-24 items-center justify-center rounded-full text-[30px] font-semibold text-white ring-[6px] ring-surface', avatarTint(m.name))}>
-                {m.initials}
-              </span>
+              {m.portrait ? (
+                <img src={m.portrait} alt={m.name} loading="lazy" className="relative mb-4 size-36 rounded-full object-cover object-top ring-[5px] ring-surface" />
+              ) : (
+                <span className={cn('relative mb-4 flex size-36 items-center justify-center rounded-full text-[35px] font-semibold text-white ring-[5px] ring-surface', avatarTint(m.name))}>
+                  {m.initials}
+                </span>
+              )}
             </div>
             <div className="px-6 pb-6 pt-10 text-center">
               <h3 className="display text-[26px]">{m.name}</h3>

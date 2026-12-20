@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useAuth } from '@/auth/AuthContext'
 import { useScrolled } from '@/hooks'
 import { Logo } from '@/components/ui/Logo'
 import { LinkButton } from '@/components/ui/Button'
-
-export const PUBLIC_LINKS = [
-  { to: '/features', label: 'Features' },
-  { to: '/how-it-works', label: 'How It Works' },
-  { to: '/about', label: 'About' },
-  { to: '/faq', label: 'FAQ' },
-  { to: '/contact', label: 'Contact' },
-]
 
 export function Navbar() {
   const { status } = useAuth()
@@ -42,25 +34,7 @@ export function Navbar() {
       )}
     >
       <nav className="container-x flex h-[72px] items-center justify-between gap-6" aria-label="Main">
-        <Logo to="/" />
-
-        <ul className="hidden items-center gap-1 md:flex">
-          {PUBLIC_LINKS.map((l) => (
-            <li key={l.to}>
-              <NavLink
-                to={l.to}
-                className={({ isActive }) =>
-                  cn(
-                    'relative rounded-full px-3.5 py-2 text-[15.5px] transition-colors',
-                    isActive ? 'font-semibold text-ink after:absolute after:inset-x-3.5 after:-bottom-[1px] after:h-[2px] after:rounded-full after:bg-brand' : 'text-ink-soft hover:text-ink',
-                  )
-                }
-              >
-                {l.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        <Logo to="/" intro />
 
         <div className="hidden items-center gap-2 md:flex">
           {authed ? (
@@ -99,17 +73,7 @@ export function Navbar() {
             open ? 'translate-y-0' : '-translate-y-[110%]',
           )}
         >
-          <ul className="divide-y divide-line">
-            {PUBLIC_LINKS.map((l) => (
-              <li key={l.to}>
-                <Link to={l.to} className="flex items-center justify-between py-4 text-[18px] font-medium" tabIndex={open ? 0 : -1}>
-                  {l.label}
-                  <ArrowRight className="size-4 text-muted" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 grid gap-3">
+          <div className="grid gap-3">
             {authed ? (
               <LinkButton to="/app/dashboard" size="lg">
                 Go to dashboard

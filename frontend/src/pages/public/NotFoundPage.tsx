@@ -1,4 +1,4 @@
-import { ArrowLeft, LayoutDashboard, LifeBuoy } from 'lucide-react'
+import { ArrowLeft, LayoutDashboard } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { useDocumentTitle } from '@/hooks'
 import { LinkButton } from '@/components/ui/Button'
@@ -29,9 +29,6 @@ export function NotFoundPage() {
               Go to dashboard
             </LinkButton>
           )}
-          <LinkButton to="/contact" variant="secondary" icon={<LifeBuoy className="size-4" />}>
-            Contact support
-          </LinkButton>
         </div>
       </div>
     </section>

@@ -4,29 +4,29 @@ import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { AlertCircle, ArrowLeft, CheckCircle2, Info, Lock, MailCheck, TimerReset } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowUpRight, CheckCircle2, Info, Mail, MailCheck, TimerReset, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/cn'
 import { useDocumentTitle } from '@/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { authApi } from '@/api/endpoints'
 import { toApiError } from '@/api/client'
-import { USE_MOCK } from '@/lib/constants'
-import { DEMO_EMAIL, DEMO_PASSWORD } from '@/api/mock/db'
 import { Button, buttonClass } from '@/components/ui/Button'
-import { GoogleIcon, Logo } from '@/components/ui/Logo'
+import { GoogleIcon } from '@/components/ui/Logo'
 import { Checkbox, Field, Input, PasswordInput } from '@/components/ui/Field'
 import { PasswordStrength, passwordRules } from '@/components/ui/PasswordStrength'
 import { FullPageLoader } from '@/components/ui/Misc'
 
 function AuthCard({ title, description, children, banner }: { title: string; description?: ReactNode; children: ReactNode; banner?: ReactNode }) {
   return (
-    <div className="animate-fade-up rounded-[28px] border border-line bg-surface p-7 shadow-[0_30px_80px_-40px_rgb(29_30_28/0.35)] sm:p-9">
-      <Logo to="/" className="mb-8" />
+    <div className="auth-panel animate-fade-up">
       {banner}
-      <h1 className="display text-[38px]">{title}</h1>
-      {description && <p className="mt-2 text-[15.5px] text-ink-soft">{description}</p>}
-      <div className="mt-8">{children}</div>
+      <h1>
+        {title}
+        {!title.endsWith('?') && <span>.</span>}
+      </h1>
+      {description && <p>{description}</p>}
+      <div className="auth-controls">{children}</div>
     </div>
   )
 }
@@ -133,7 +133,6 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     setError: setFieldError,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } })
@@ -168,7 +167,7 @@ export function LoginPage() {
   return (
     <AuthCard
       title="Welcome back"
-      description="Log in to your encrypted file space."
+      description="Log in to manage your files and shared access."
       banner={
         <>
           {reason && <Banner tone={reason[1]}>{reason[0]}</Banner>}
@@ -190,7 +189,18 @@ export function LoginPage() {
       <GoogleButton next={next} />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <Field label="Email" error={errors.email?.message}>
-          {(id, d) => <Input id={id} type="email" autoComplete="email" aria-describedby={d} invalid={!!errors.email} placeholder="you@example.com" {...register('email')} />}
+          {(id, d) => (
+            <Input
+              leading={<Mail size={18} />}
+              id={id}
+              type="email"
+              autoComplete="email"
+              aria-describedby={d}
+              invalid={!!errors.email}
+              placeholder="you@example.com"
+              {...register('email')}
+            />
+          )}
         </Field>
         <Field
           label="Password"
@@ -201,29 +211,21 @@ export function LoginPage() {
             </Link>
           }
         >
-          {(id, d) => <PasswordInput id={id} autoComplete="current-password" aria-describedby={d} invalid={!!errors.password} {...register('password')} />}
+          {(id, d) => (
+            <PasswordInput
+              id={id}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              aria-describedby={d}
+              invalid={!!errors.password}
+              {...register('password')}
+            />
+          )}
         </Field>
-        <Button type="submit" size="lg" className="w-full" loading={isSubmitting} disabled={lockedFor > 0}>
+        <Button type="submit" size="lg" className="w-full" iconRight={<ArrowUpRight size={22} />} loading={isSubmitting} disabled={lockedFor > 0}>
           Log in
         </Button>
       </form>
-
-      {USE_MOCK && (
-        <button
-          type="button"
-          onClick={() => {
-            setValue('email', DEMO_EMAIL)
-            setValue('password', DEMO_PASSWORD)
-          }}
-          className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-dashed border-brand/40 bg-brand-soft/50 px-4 py-3 text-left text-[13.5px] transition-colors hover:bg-brand-soft"
-        >
-          <Lock className="size-4 shrink-0 text-brand" />
-          <span>
-            <span className="font-semibold text-ink">Demo mode:</span> <span className="text-ink-soft">click to fill</span>{' '}
-            <span className="font-mono text-[12.5px] text-ink-soft">{DEMO_EMAIL}</span>
-          </span>
-        </button>
-      )}
 
       <p className="mt-8 text-center text-[15px] text-ink-soft">
         Don’t have an account?{' '}
@@ -231,9 +233,6 @@ export function LoginPage() {
           Create one
         </Link>
       </p>
-      <Link to="/" className="mt-4 flex items-center justify-center gap-1.5 text-[14px] text-muted hover:text-ink">
-        <ArrowLeft className="size-4" /> Back to home
-      </Link>
     </AuthCard>
   )
 }
@@ -293,22 +292,63 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthCard title="Create your account" description="Free for students. Takes under a minute." banner={error && <Banner tone="danger">{error}</Banner>}>
+    <AuthCard title="Get started" description="Create your account with 500 MB of free storage." banner={error && <Banner tone="danger">{error}</Banner>}>
       <GoogleButton />
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="auth-signup">
         <Field label="Full name" error={errors.full_name?.message}>
-          {(id, d) => <Input id={id} autoComplete="name" aria-describedby={d} invalid={!!errors.full_name} {...register('full_name')} />}
+          {(id, d) => (
+            <Input
+              leading={<UserRound size={18} />}
+              id={id}
+              placeholder="Your full name"
+              autoComplete="name"
+              aria-describedby={d}
+              invalid={!!errors.full_name}
+              {...register('full_name')}
+            />
+          )}
         </Field>
         <Field label="Email" error={errors.email?.message}>
-          {(id, d) => <Input id={id} type="email" autoComplete="email" aria-describedby={d} invalid={!!errors.email} {...register('email')} />}
+          {(id, d) => (
+            <Input
+              leading={<Mail size={18} />}
+              id={id}
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              aria-describedby={d}
+              invalid={!!errors.email}
+              {...register('email')}
+            />
+          )}
         </Field>
-        <Field label="Password" error={errors.password?.message}>
-          {(id, d) => <PasswordInput id={id} autoComplete="new-password" aria-describedby={d} invalid={!!errors.password} {...register('password')} />}
-        </Field>
+        <div className="auth-passwords">
+          <Field label="Password" error={errors.password?.message}>
+            {(id, d) => (
+              <PasswordInput
+                id={id}
+                placeholder="10+ characters"
+                autoComplete="new-password"
+                aria-describedby={d}
+                invalid={!!errors.password}
+                {...register('password')}
+              />
+            )}
+          </Field>
+          <Field label="Confirm password" error={errors.confirm?.message}>
+            {(id, d) => (
+              <PasswordInput
+                id={id}
+                placeholder="Repeat password"
+                autoComplete="new-password"
+                aria-describedby={d}
+                invalid={!!errors.confirm}
+                {...register('confirm')}
+              />
+            )}
+          </Field>
+        </div>
         {pw && <PasswordStrength password={pw} email={email} />}
-        <Field label="Confirm password" error={errors.confirm?.message}>
-          {(id, d) => <PasswordInput id={id} autoComplete="new-password" aria-describedby={d} invalid={!!errors.confirm} {...register('confirm')} />}
-        </Field>
         <div>
           <Checkbox
             invalid={!!errors.agree}
@@ -332,7 +372,7 @@ export function RegisterPage() {
             </p>
           )}
         </div>
-        <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+        <Button type="submit" size="lg" className="w-full" iconRight={<ArrowUpRight size={22} />} loading={isSubmitting}>
           Create account
         </Button>
       </form>
@@ -446,7 +486,17 @@ export function ResetPasswordPage() {
         <Field label="Confirm password" error={errors.confirm?.message}>
           {(id, d) => <PasswordInput id={id} autoComplete="new-password" aria-describedby={d} invalid={!!errors.confirm} {...register('confirm')} />}
         </Field>
-        <Button type="submit" size="lg" className="w-full" loading={isSubmitting} disabled={!passwordRules(pw).slice(0, 3).every((r) => r.ok)}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          loading={isSubmitting}
+          disabled={
+            !passwordRules(pw)
+              .slice(0, 3)
+              .every((r) => r.ok)
+          }
+        >
           Set new password
         </Button>
       </form>

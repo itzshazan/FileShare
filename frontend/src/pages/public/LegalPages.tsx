@@ -76,11 +76,7 @@ const contact = (
     Questions about this page? Email{' '}
     <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand hover:underline">
       {CONTACT_EMAIL}
-    </a>{' '}
-    or use the{' '}
-    <Link to="/contact" className="font-semibold text-brand hover:underline">
-      contact form
-    </Link>
+    </a>
     .
   </p>
 )

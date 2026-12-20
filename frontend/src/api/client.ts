@@ -1,6 +1,4 @@
 import axios, { AxiosError } from 'axios'
-import { USE_MOCK } from '@/lib/constants'
-import { mockAdapter } from './mock/server'
 import type { ApiError } from './types'
 
 const TOKEN_KEY = 'ss.token'
@@ -25,7 +23,6 @@ export function tokenExpiry(token: string | null): number | null {
 export const http = axios.create({
   baseURL: '/api',
   timeout: 60_000,
-  ...(USE_MOCK ? { adapter: mockAdapter } : {}),
 })
 
 http.interceptors.request.use((config) => {

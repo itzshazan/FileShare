@@ -13,13 +13,10 @@ python -m venv .venv
 .venv\Scripts\activate                      # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m scripts.setup_local               # writes .env with random secrets + creates the RSA keys
-python -m scripts.seed_demo                 # optional: demo users, encrypted files, shares, activity
 uvicorn app.main:app --reload --port 8000   # API docs: http://127.0.0.1:8000/api/docs
 ```
 
-Use the real backend from the frontend: set `VITE_USE_MOCK=false` in `frontend/.env` (or run
-`VITE_USE_MOCK=false npm run dev`). Vite proxies `/api` to `127.0.0.1:8000`.
-Demo login (after `seed_demo`): `demo@secureshare.dev` / `SecureShare2026`.
+Start the frontend with `npm run dev` from `frontend/`. Vite proxies `/api` to `127.0.0.1:8000`.
 
 Local mode uses SQLite (`secureshare.db`) and the local disk (`storage_data/`). Both are git-ignored.
 

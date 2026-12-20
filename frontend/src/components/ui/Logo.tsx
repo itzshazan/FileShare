@@ -2,27 +2,15 @@ import { Link } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" className={cn('size-8', className)} aria-hidden>
-      <rect width="64" height="64" rx="12" fill="#FA5D00" />
-      {/* shield whose top-right corner is the diagonal edge of a folded page */}
-      <path
-        fill="#fff"
-        d="M32 10L39.9 13L50.8 22.9V29.5C50.8 40 43 48.5 32.6 54.6Q32 55 31.4 54.6C21 48.5 13.2 40 13 29.5V19.6Q13 17.8 14.7 17.3Z"
-      />
-      <path fill="none" stroke="#FA5D00" strokeWidth="1.4" d="M39.4 12V20.2Q39.4 22.6 41.8 22.6H51.2" />
-      {/* keyhole */}
-      <circle cx="32" cy="29.2" r="5.3" fill="#FA5D00" />
-      <path fill="#FA5D00" stroke="#FA5D00" strokeWidth="0.9" strokeLinejoin="round" d="M30.4 31H33.6L36.4 41.8H27.6Z" />
-    </svg>
-  )
+  return <img src="/secure-share.svg" width={64} height={64} alt="" aria-hidden className={cn('size-8', className)} />
 }
 
-export function Logo({ to, className, inverted }: { to?: string; className?: string; inverted?: boolean }) {
+/** `intro` marks the logo that the opening animation (index.html) lands on. */
+export function Logo({ to, className, inverted, intro }: { to?: string; className?: string; inverted?: boolean; intro?: boolean }) {
   const content = (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
+    <span className={cn('inline-flex items-center gap-2.5', className)} data-intro-logo={intro || undefined}>
       <LogoMark />
-      <span className={cn('text-[19px] font-bold tracking-[-0.02em]', inverted ? 'text-white' : 'text-ink')}>SecureShare</span>
+      <span className={cn('text-[20px] font-[830] tracking-[-0.05em]', inverted ? 'text-white' : 'text-ink')}>SecureShare</span>
     </span>
   )
   if (!to) return content

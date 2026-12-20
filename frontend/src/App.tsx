@@ -1,16 +1,14 @@
 import { lazy, useEffect, type ComponentType } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { GuestOnly, RequireAuth } from '@/auth/Guards'
+import { useAuth } from '@/auth/AuthContext'
+import { finishIntro } from '@/lib/intro'
 import { ScrollTrigger } from '@/lib/gsap'
 import { PublicLayout } from '@/layouts/PublicLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { AppLayout } from '@/layouts/AppLayout'
 import { HomePage } from '@/pages/public/HomePage'
-import { FeaturesPage } from '@/pages/public/FeaturesPage'
 import { HowItWorksPage } from '@/pages/public/HowItWorksPage'
-import { AboutPage } from '@/pages/public/AboutPage'
-import { FaqPage } from '@/pages/public/FaqPage'
-import { ContactPage } from '@/pages/public/ContactPage'
 import { PrivacyPage, TermsPage } from '@/pages/public/LegalPages'
 import { NotFoundPage } from '@/pages/public/NotFoundPage'
 import { AuthCallbackPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from '@/pages/auth/AuthPages'
@@ -34,15 +32,28 @@ function ScrollManager() {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
       return
     }
+    // Homepage chapters share one sticky viewport. The story handles their scroll positions.
+    if (pathname === '/') return
     let tries = 0
+    let cancelled = false
     const id = window.setInterval(() => {
       const el = document.getElementById(decodeURIComponent(hash.slice(1)))
       if (el || ++tries > 20) {
         window.clearInterval(id)
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        if (!el) return
+        void document.fonts.ready.then(() => {
+          if (cancelled) return
+          el.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          })
+        })
       }
     }, 50)
-    return () => window.clearInterval(id)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
   }, [pathname, hash])
 
   // Scroll-linked animations measure the page: re-measure after each route change and once web fonts have loaded.
@@ -56,18 +67,29 @@ function ScrollManager() {
   return null
 }
 
+/** Ends the opening animation once the first screen is ready (signed-in state known, so no loader flashes). */
+function IntroGate() {
+  const { status } = useAuth()
+  useEffect(() => {
+    if (status !== 'loading') finishIntro()
+  }, [status])
+  useEffect(() => {
+    // A sleeping backend can keep the sign-in check pending: never hold the intro for it.
+    const id = window.setTimeout(finishIntro, 1500)
+    return () => window.clearTimeout(id)
+  }, [])
+  return null
+}
+
 export default function App() {
   return (
     <>
+      <IntroGate />
       <ScrollManager />
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="features" element={<FeaturesPage />} />
           <Route path="how-it-works" element={<HowItWorksPage />} />
-          <Route path="about" element={<AboutPage />} />
-          <Route path="faq" element={<FaqPage />} />
-          <Route path="contact" element={<ContactPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="*" element={<NotFoundPage />} />

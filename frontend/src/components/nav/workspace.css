@@ -1,0 +1,67 @@
+/* Keep the navigation dark across workspace routes and theme changes. */
+.workspace-nav {
+  --ink: #fffaf4;
+  --ink-soft: #d3d1ce;
+  --muted: #b5b1ae;
+  --line: #ffffff21;
+  --cream: #272624;
+  --sand: #33312e;
+  --surface: #141311;
+  --brand: #ff650f;
+  background: var(--surface);
+  color: var(--ink);
+}
+.workspace-nav > div:first-child {
+  height: 74px;
+}
+.workspace-nav .workspace-divider {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.workspace-nav nav a {
+  letter-spacing: -0.012em;
+}
+.workspace-nav button[title='Log out']:hover {
+  color: #ff9f86;
+}
+.workspace-nav nav a:focus-visible {
+  outline-color: white;
+}
+.workspace-bar {
+  height: 74px;
+}
+.workspace-bar form {
+  max-width: 500px;
+}
+.workspace-bar input {
+  height: 44px;
+  font-size: 15px;
+  border-color: var(--line);
+}
+@media (max-height: 760px) {
+  .workspace-nav .workspace-divider {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+  .workspace-nav nav {
+    padding-block: 4px;
+  }
+  .workspace-nav nav a {
+    height: 40px;
+  }
+}
+@media (width < 64rem) {
+  /* Keep the offscreen drawer out of the keyboard tab order. */
+  .workspace-nav[data-open='false'] {
+    visibility: hidden;
+    transition:
+      transform 0.3s,
+      visibility 0s 0.3s;
+  }
+}
+@media (max-width: 760px) {
+  .workspace-bar {
+    height: 62px;
+  }
+}

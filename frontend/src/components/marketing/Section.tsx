@@ -126,7 +126,7 @@ export function CtaBand({
   title = 'Start sharing securely in under a minute.',
   description = 'Create a free account, upload a file and watch it get encrypted, wrapped and verified.',
   primary = { label: 'Create your account', to: '/register' },
-  secondary = { label: 'Contact us', to: '/contact' },
+  secondary = { label: 'How it works', to: '/how-it-works' },
 }: {
   title?: ReactNode
   description?: ReactNode

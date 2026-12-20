@@ -11,7 +11,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   server: {
     port: 5173,
-    // When the FastAPI backend is running locally, set VITE_USE_MOCK=false and requests to /api are proxied.
+    // Forward local API requests to FastAPI.
     proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
   },
 })

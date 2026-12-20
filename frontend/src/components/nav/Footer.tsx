@@ -7,17 +7,13 @@ const COLUMNS: { title: string; links: { label: string; to: string; external?: b
   {
     title: 'Product',
     links: [
-      { label: 'Features', to: '/features' },
       { label: 'How it works', to: '/how-it-works' },
       { label: 'Security model', to: '/how-it-works#security-model' },
-      { label: 'FAQ', to: '/faq' },
     ],
   },
   {
     title: 'Project',
     links: [
-      { label: 'About', to: '/about' },
-      { label: 'Team', to: '/about#team' },
       { label: 'Synopsis (PDF)', to: '/docs/synopsis.pdf', external: true },
       { label: 'GitHub repository', to: GITHUB_URL, external: true },
     ],
@@ -35,7 +31,6 @@ const COLUMNS: { title: string; links: { label: string; to: string; external?: b
     links: [
       { label: 'Privacy Policy', to: '/privacy' },
       { label: 'Terms of Use', to: '/terms' },
-      { label: 'Contact us', to: '/contact' },
       { label: 'Email the team', to: `mailto:${CONTACT_EMAIL}`, external: true },
     ],
   },
@@ -45,13 +40,12 @@ export const CRYPTO_BADGES = ['DES-CBC', 'RSA-2048', 'HMAC-SHA-256', 'Argon2id',
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-[#1d1e1c] text-white/70">
-      <div className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-brand/20 blur-[120px]" aria-hidden />
-      <div className="container-x relative pb-10 pt-20">
-        <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
+    <footer className="bg-[#100f0d] text-[#f7f4ef]">
+      <div className="container-x pb-8 pt-14">
+        <div className="grid gap-12 lg:grid-cols-[1fr_2fr]">
           <div>
-            <Logo to="/" inverted />
-            <p className="display mt-6 max-w-xs text-[34px] text-white">Share files. Not secrets.</p>
+            <Logo to="/" inverted className="[&>img]:size-11 [&>span]:text-3xl [&>span]:font-extrabold [&>span]:tracking-[-0.05em]" />
+            <p className="mt-4 text-lg tracking-tight text-white/75">Share files. Keep control.</p>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="Cryptography used">
               {CRYPTO_BADGES.map((b) => (
                 <li key={b} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[12px] text-white/80">
@@ -60,10 +54,10 @@ export function Footer() {
               ))}
             </ul>
           </div>
-          <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-4 [&_a:hover]:text-[#ff803a]">
             {COLUMNS.map((col) => (
               <div key={col.title}>
-                <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white">{col.title}</h2>
+                <h2 className="font-mono text-xs uppercase tracking-[0.08em] text-[#aaa7a2]">{col.title}</h2>
                 <ul className="mt-4 space-y-3">
                   {col.links.map((l) => (
                     <li key={l.label}>
@@ -91,14 +85,14 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col gap-4 border-t border-white/10 pt-6 text-[14px] md:flex-row md:items-center md:justify-between">
+        <div className="mt-12 flex flex-col gap-4 border-t border-white/25 pt-6 text-sm text-white/75 md:flex-row md:items-center md:justify-between">
           <p>© 2026 SecureShare · Network Security Project, Manav Rachna University, Faridabad</p>
-          <div className="flex items-center gap-5">
-            <span className="text-white/50">Built with React, FastAPI &amp; Supabase · {APP_VERSION}</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <span>Built with React, FastAPI &amp; Supabase · {APP_VERSION}</span>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-white transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 font-semibold text-black transition-colors hover:bg-white"
             >
               Back to top <ArrowUp className="size-3.5" />
             </button>

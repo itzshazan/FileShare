@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, BookOpen, Keyboard, LifeBuoy, MessageCircleQuestion, Search, Workflow } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Keyboard, Search, Workflow } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks'
+import { CONTACT_EMAIL } from '@/lib/constants'
 import { useUI } from '@/state/ui'
 import { SHORTCUTS } from '@/layouts/AppLayout'
 import { PageHeader } from '@/components/nav/PageHeader'
@@ -117,9 +118,9 @@ export function HelpPage() {
             <Card>
               <p className="text-center text-ink-soft">
                 No guides match “{query}”.{' '}
-                <Link to="/contact" className="font-semibold text-brand hover:underline">
-                  Contact support
-                </Link>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand hover:underline">
+                  Email support
+                </a>
               </p>
             </Card>
           )}
@@ -129,9 +130,7 @@ export function HelpPage() {
           <Card title="More help">
             <ul className="space-y-2">
               {[
-                { to: '/faq', label: 'FAQ', icon: MessageCircleQuestion },
                 { to: '/how-it-works', label: 'How it works', icon: Workflow },
-                { to: '/contact', label: 'Contact support', icon: LifeBuoy },
               ].map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className="group flex items-center gap-3 rounded-2xl border border-line p-3.5 transition-colors hover:border-ink/20 hover:bg-cream">
