@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, UploadFile
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.core import notify as notifications
@@ -44,6 +45,16 @@ TYPE_GROUPS: dict[str, tuple[str, ...]] = {
     "spreadsheets": (".xlsx", ".csv"),
     "archives": (".zip",),
     "text": (".txt",),
+}
+
+# File types the protected viewer can draw (GET /files/{id}/view), with the type it is served as.
+PREVIEW_TYPES: dict[str, str] = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".pdf": "application/pdf",
+    ".txt": "text/plain; charset=utf-8",
+    ".csv": "text/csv; charset=utf-8",
 }
 
 
@@ -161,26 +172,58 @@ def delete_file(file_id: FileId, request: Request, user: CurrentUser, db: DbSess
     return Response(status_code=204)
 
 
-@router.get("/{file_id}/download")
-def download_file(file_id: FileId, request: Request, user: CurrentUser, db: DbSession) -> Response:
-    f, _share = authorize_file(db, request, user, file_id, "download")
+def _verified_plaintext(db: Session, request: Request, user: User, f: StoredFile, stage: Literal["download", "preview"]) -> bytes:
+    """Decrypt and verify the file, turning every failure into the matching HTTP error (and alerting the owner on tampering)."""
     try:
-        data = read_plaintext(f)
+        return read_plaintext(f)
     except IntegrityFailure as exc:
-        log_event(db, Action.INTEGRITY_FAILURE, user=user, file=f, success=False, details={"reason": str(exc), "stage": "download"}, request=request)
+        log_event(db, Action.INTEGRITY_FAILURE, user=user, file=f, success=False, details={"reason": str(exc), "stage": stage}, request=request)
         notifications.notify(
             db, f.owner_id, notifications.SECURITY_ALERT, f"Integrity check failed on {f.original_name}",
-            "The stored file did not pass verification. The download was blocked.", f"/app/files/{f.id}/activity",
+            f"The stored file did not pass verification. The {stage} was blocked.", f"/app/files/{f.id}/activity",
         )
         db.commit()
         raise HTTPException(422, "Integrity check failed: the stored file may have been modified.") from None
     except StorageError:
-        log.exception("Storage failure during download")
+        log.exception("Storage failure during %s", stage)
         raise HTTPException(503, "Storage is temporarily unavailable. Please try again.") from None
     except KeyMismatchError:
         log.exception("Key-encryption-key mismatch")
         raise HTTPException(500, "Server key configuration error") from None
 
+
+@router.get("/{file_id}/view")
+def view_file(file_id: FileId, request: Request, user: CurrentUser, db: DbSession) -> Response:
+    """The verified file for the protected in-browser viewer.
+
+    Unlike /download this only needs view access, so "View only" recipients can read the file without
+    being offered a copy: the app draws it on a canvas with the viewer's name stamped across it, and the
+    response is never cached. Only types the viewer can draw are served.
+    """
+    f, _share = authorize_file(db, request, user, file_id, "view")
+    media_type = PREVIEW_TYPES.get(extension_of(f.original_name))
+    if media_type is None:
+        raise HTTPException(415, "This file type can’t be previewed. Ask the owner for download access.")
+    data = _verified_plaintext(db, request, user, f, "preview")
+    log_event(db, Action.FILE_VIEW, user=user, file=f, details={"hmac": "verified", "sha256": "match"}, request=request)
+    db.commit()
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store, private",
+            # If the response is ever opened directly, nothing in it may run or load anything.
+            "Content-Security-Policy": "sandbox; default-src 'none'",
+        },
+    )
+
+
+@router.get("/{file_id}/download")
+def download_file(file_id: FileId, request: Request, user: CurrentUser, db: DbSession) -> Response:
+    f, _share = authorize_file(db, request, user, file_id, "download")
+    data = _verified_plaintext(db, request, user, f, "download")
     log_event(db, Action.FILE_DOWNLOAD, user=user, file=f, details={"hmac": "verified", "sha256": "match"}, request=request)
     if f.owner_id != user.id:
         notifications.notify(

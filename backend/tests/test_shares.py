@@ -107,6 +107,49 @@ def test_view_only_recipients_cannot_download_or_manage(client, alice, bob):
     assert any(e["details"]["reason"] == "View-only permission" for e in denied)
 
 
+def test_view_only_recipients_can_open_the_protected_viewer(client, alice, bob):
+    png = b"\x89PNG\r\n\x1a\n" + b"pixels" * 50
+    f = upload(client, alice, "photo.png", png).json()
+    share(client, alice, f["id"], bob.email, "view")
+
+    r = client.get(f"/api/files/{f['id']}/view", headers=bob.h)
+    assert r.status_code == 200 and r.content == png
+    assert r.headers["content-type"] == "image/png" and r.headers["content-disposition"] == "inline"
+    assert "no-store" in r.headers["cache-control"] and "sandbox" in r.headers["content-security-policy"]
+    assert client.get(f"/api/files/{f['id']}/download", headers=bob.h).status_code == 403  # still no copy to keep
+
+    viewed = next(e for e in audit(client, alice, category="files") if e["action"] == "FILE_VIEW")
+    assert viewed["actor_email"] == bob.email and viewed["details"]["hmac"] == "verified" and viewed["file_name"] == "photo.png"
+    assert not any(n["type"] == "FILE_DOWNLOADED" for n in notifications(client, alice))
+
+
+def test_the_viewer_serves_only_previewable_types(client, alice, bob):
+    doc = upload(client, alice, "report.docx", b"PK\x03\x04 not really a document").json()
+    txt = upload(client, alice, "notes.txt", "plain words · ünïcode".encode()).json()
+    share(client, alice, doc["id"], bob.email, "view")
+    share(client, alice, txt["id"], bob.email, "view")
+
+    r = client.get(f"/api/files/{doc['id']}/view", headers=bob.h)
+    assert r.status_code == 415 and "can’t be previewed" in r.json()["detail"]
+    t = client.get(f"/api/files/{txt['id']}/view", headers=bob.h)
+    assert t.status_code == 200 and t.text == "plain words · ünïcode" and t.headers["content-type"] == "text/plain; charset=utf-8"
+    assert client.get(f"/api/files/{txt['id']}/view", headers=alice.h).status_code == 200  # owners can use it too
+    assert "FILE_VIEW" not in [e["action"] for e in audit(client, alice, category="files") if e["file_name"] == "report.docx"]
+
+
+def test_the_viewer_follows_share_access(client, alice, bob, carol, db):
+    f = upload(client, alice, "notes.txt", b"words").json()
+    s = share(client, alice, f["id"], bob.email, "view").json()
+    assert client.get(f"/api/files/{f['id']}/view").status_code == 401
+    assert client.get(f"/api/files/{f['id']}/view", headers=carol.h).status_code == 404  # never shared with her
+    set_share(db, s["id"], expires_at=datetime.now(timezone.utc) - timedelta(minutes=1))
+    assert client.get(f"/api/files/{f['id']}/view", headers=bob.h).status_code == 403  # expired
+    set_share(db, s["id"], expires_at=None)
+    assert client.get(f"/api/files/{f['id']}/view", headers=bob.h).status_code == 200
+    client.delete(f"/api/shares/{s['id']}", headers=alice.h)
+    assert client.get(f"/api/files/{f['id']}/view", headers=bob.h).status_code == 404  # revoked
+
+
 def test_recipients_cannot_reshare(client, alice, bob, carol):
     f = upload(client, alice).json()
     share(client, alice, f["id"], bob.email, "download")

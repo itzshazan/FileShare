@@ -29,6 +29,7 @@ const GUIDES = [
       'Open the file and go to the Sharing tab (or choose “Share” from the row menu).',
       'Enter the recipient’s email. They must already have a SecureShare account.',
       'Pick “Can download” or “View only”, then choose an expiry: 1 hour, 1 day, 7 days, 30 days, a custom time, or Never.',
+      'View only opens PDFs, images, TXT and CSV files in a protected viewer stamped with the viewer’s name, with saving, printing and copying turned off.',
       'Press “Share”. The recipient gets a notification immediately.',
     ],
   },

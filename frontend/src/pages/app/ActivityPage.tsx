@@ -24,11 +24,11 @@ const TABS: { id: AuditCategory; label: string }[] = [
 
 const CATEGORY_ACTIONS: Record<AuditCategory, AuditAction[]> = {
   all: [
-    'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED', 'PASSWORD_RESET', 'FILE_UPLOAD', 'FILE_UPLOAD_REJECTED', 'FILE_DOWNLOAD', 'FILE_RENAME',
-    'FILE_DELETE', 'FILE_SHARE', 'SHARE_UPDATE', 'SHARE_REVOKE', 'SHARE_REMOVED_BY_RECIPIENT', 'ACCESS_DENIED', 'ACCESS_EXPIRED', 'INTEGRITY_FAILURE',
+    'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED', 'PASSWORD_RESET', 'FILE_UPLOAD', 'FILE_UPLOAD_REJECTED', 'FILE_DOWNLOAD', 'FILE_VIEW',
+    'FILE_RENAME', 'FILE_DELETE', 'FILE_SHARE', 'SHARE_UPDATE', 'SHARE_REVOKE', 'SHARE_REMOVED_BY_RECIPIENT', 'ACCESS_DENIED', 'ACCESS_EXPIRED', 'INTEGRITY_FAILURE',
   ],
   'sign-ins': ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_CHANGED', 'PASSWORD_RESET'],
-  files: ['FILE_UPLOAD', 'FILE_DOWNLOAD', 'FILE_RENAME', 'FILE_DELETE', 'FILE_SHARE', 'SHARE_UPDATE', 'SHARE_REVOKE', 'SHARE_REMOVED_BY_RECIPIENT'],
+  files: ['FILE_UPLOAD', 'FILE_DOWNLOAD', 'FILE_VIEW', 'FILE_RENAME', 'FILE_DELETE', 'FILE_SHARE', 'SHARE_UPDATE', 'SHARE_REVOKE', 'SHARE_REMOVED_BY_RECIPIENT'],
   alerts: ['LOGIN_FAILED', 'ACCOUNT_LOCKED', 'ACCESS_DENIED', 'ACCESS_EXPIRED', 'INTEGRITY_FAILURE', 'FILE_UPLOAD_REJECTED'],
 }
 
@@ -70,6 +70,8 @@ export function eventSentence(e: AuditEvent): string {
       return `Upload rejected: ${d.reason ?? 'invalid file'}`
     case 'FILE_DOWNLOAD':
       return `${who} downloaded ${file} (HMAC verified)`
+    case 'FILE_VIEW':
+      return `${who} viewed ${file} in the protected viewer (HMAC verified)`
     case 'FILE_RENAME':
       return `${who} renamed ${d.from ?? 'a file'} to ${d.to ?? file}`
     case 'FILE_DELETE':
@@ -87,7 +89,7 @@ export function eventSentence(e: AuditEvent): string {
     case 'ACCESS_EXPIRED':
       return `${who} tried to open ${file} after the share expired`
     case 'INTEGRITY_FAILURE':
-      return `Integrity check failed for ${file}: download blocked`
+      return `Integrity check failed for ${file}: ${d.stage === 'preview' ? 'preview' : 'download'} blocked`
     case 'ACCOUNT_DELETED':
       return 'Account deleted'
   }

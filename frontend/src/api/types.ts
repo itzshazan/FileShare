@@ -90,6 +90,7 @@ export type AuditAction =
   | 'FILE_UPLOAD'
   | 'FILE_UPLOAD_REJECTED'
   | 'FILE_DOWNLOAD'
+  | 'FILE_VIEW'
   | 'FILE_RENAME'
   | 'FILE_DELETE'
   | 'FILE_SHARE'

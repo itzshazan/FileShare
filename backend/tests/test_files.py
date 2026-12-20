@@ -213,7 +213,7 @@ def test_listing_requires_authentication(client):
 def test_strangers_get_404_and_the_owner_sees_the_probe(client, alice, bob):
     f = upload(client, alice).json()
     for method, path in [
-        ("GET", f"/api/files/{f['id']}"), ("GET", f"/api/files/{f['id']}/download"), ("PATCH", f"/api/files/{f['id']}"),
+        ("GET", f"/api/files/{f['id']}"), ("GET", f"/api/files/{f['id']}/download"), ("GET", f"/api/files/{f['id']}/view"), ("PATCH", f"/api/files/{f['id']}"),
         ("DELETE", f"/api/files/{f['id']}"), ("GET", f"/api/files/{f['id']}/crypto-info"), ("GET", f"/api/files/{f['id']}/activity"),
         ("GET", f"/api/files/{f['id']}/shares"), ("POST", f"/api/files/{f['id']}/shares"),
     ]:
@@ -226,7 +226,7 @@ def test_strangers_get_404_and_the_owner_sees_the_probe(client, alice, bob):
 
 @pytest.mark.parametrize("bad_id", ["not-a-uuid", "12345", str(uuid.uuid4())])
 def test_malformed_and_unknown_ids_are_404(client, alice, bad_id):
-    for suffix in ("", "/download", "/crypto-info", "/activity", "/shares"):
+    for suffix in ("", "/download", "/view", "/crypto-info", "/activity", "/shares"):
         assert client.get(f"/api/files/{bad_id}{suffix}", headers=alice.h).status_code == 404
 
 
@@ -357,6 +357,24 @@ def test_a_recipient_hitting_a_tampered_file_is_blocked_and_the_owner_is_told(cl
     assert client.get(f"/api/files/{f['id']}/download", headers=bob.h).status_code == 422
     assert "INTEGRITY_FAILURE" in actions(client, alice, category="alerts")
     assert any(n["type"] == "SECURITY_ALERT" for n in notifications(client, alice))
+
+
+def test_a_tampered_file_is_never_shown_in_the_protected_viewer(client, alice, bob, blob_dir):
+    original = b"confidential figures " * 40
+    f = upload(client, alice, "figures.csv", original).json()
+    share(client, alice, f["id"], bob.email, "view")
+    p = _only_blob(blob_dir)
+    data = bytearray(p.read_bytes())
+    data[3] ^= 0x01
+    p.write_bytes(bytes(data))
+
+    r = client.get(f"/api/files/{f['id']}/view", headers=bob.h)
+    assert r.status_code == 422 and original[:20] not in r.content
+    failure = next(e for e in audit(client, alice, category="alerts") if e["action"] == "INTEGRITY_FAILURE")
+    assert failure["details"]["stage"] == "preview"
+    alert = next(n for n in notifications(client, alice) if n["type"] == "SECURITY_ALERT")
+    assert "The preview was blocked" in alert["body"]
+    assert "FILE_VIEW" not in actions(client, alice, category="files")
 
 
 def test_a_missing_storage_object_is_reported_as_an_integrity_failure(client, alice, blob_dir):

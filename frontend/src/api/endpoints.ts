@@ -67,6 +67,11 @@ export const filesApi = {
     const res = await http.get<Blob>(`/files/${id}/download`, { responseType: 'blob' })
     return res.data
   },
+  /** The verified file for the protected viewer (view access is enough; never cached). */
+  view: async (id: string) => {
+    const res = await http.get<Blob>(`/files/${id}/view`, { responseType: 'blob' })
+    return res.data
+  },
   shares: (id: string) => data<Share[]>(http.get(`/files/${id}/shares`)),
   share: (id: string, body: { recipient_email: string; permission: Permission; expires_at: string | null }) =>
     data<Share>(http.post(`/files/${id}/shares`, body)),

@@ -23,6 +23,7 @@ import { Tabs } from '@/components/ui/Tabs'
 import { FileIcon } from '@/components/files/FileIcon'
 import { DeleteFileModal, EditShareModal, RenameModal, RevokeShareModal } from '@/components/files/Modals'
 import { useDownload, useRefreshFiles } from '@/components/files/useFileActions'
+import { ProtectedViewer } from '@/components/files/ProtectedViewer'
 import { EventBadge, eventSentence } from './ActivityPage'
 
 const TABS = ['overview', 'sharing', 'encryption', 'activity'] as const
@@ -178,7 +179,16 @@ function OverviewTab({ file }: { file: FileItem }) {
   const { user } = useAuth()
   const isOwner = file.permission === 'owner'
   return (
-    <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+    <div className="space-y-6">
+      {file.permission === 'view' && <ProtectedViewer file={file} />}
+      <OverviewDetails file={file} isOwner={isOwner} userName={user?.full_name} />
+    </div>
+  )
+}
+
+function OverviewDetails({ file, isOwner, userName }: { file: FileItem; isOwner: boolean; userName?: string }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <Card title="File details">
         <DefinitionList
           items={[
@@ -190,7 +200,7 @@ function OverviewTab({ file }: { file: FileItem }) {
               label: 'Owner',
               value: (
                 <span className="flex items-center gap-2">
-                  <Avatar name={file.owner_name} size="xs" /> {isOwner ? `${user?.full_name} (you)` : `${file.owner_name} · ${file.owner_email}`}
+                  <Avatar name={file.owner_name} size="xs" /> {isOwner ? `${userName} (you)` : `${file.owner_name} · ${file.owner_email}`}
                 </span>
               ),
             },
@@ -205,7 +215,7 @@ function OverviewTab({ file }: { file: FileItem }) {
           <div className="mt-4 flex gap-3 rounded-2xl bg-success-soft p-4 text-[14px] text-success">
             <ShieldCheck className="mt-0.5 size-5 shrink-0" />
             <p>
-              <span className="font-semibold">Integrity is verified on every download.</span> The HMAC tag is checked before decryption, then this fingerprint is compared.
+              <span className="font-semibold">Integrity is verified every time the file is opened.</span> The HMAC tag is checked before decryption, then this fingerprint is compared.
             </p>
           </div>
         </Card>
@@ -282,7 +292,7 @@ function SharingTab({ file }: { file: FileItem }) {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <Card title="Share this file" description="Recipients must have a SecureShare account.">
         <form
           noValidate
@@ -315,7 +325,7 @@ function SharingTab({ file }: { file: FileItem }) {
                 {(
                   [
                     ['download', 'Can download', 'Decrypt & save'],
-                    ['view', 'View only', 'See details only'],
+                    ['view', 'View only', 'Watermarked preview, no saving'],
                   ] as const
                 ).map(([v, l, d]) => (
                   <button
@@ -422,7 +432,7 @@ function EncryptionTab({ file }: { file: FileItem }) {
   const c = q.data
   const padding = c.ciphertext_size - c.plaintext_size
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card title="Cryptography details" className="lg:col-span-2">
         <div className="grid gap-4 sm:grid-cols-3">
           {[

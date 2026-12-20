@@ -23,6 +23,7 @@ class Action:
     FILE_UPLOAD = "FILE_UPLOAD"
     FILE_UPLOAD_REJECTED = "FILE_UPLOAD_REJECTED"
     FILE_DOWNLOAD = "FILE_DOWNLOAD"
+    FILE_VIEW = "FILE_VIEW"
     FILE_RENAME = "FILE_RENAME"
     FILE_DELETE = "FILE_DELETE"
     FILE_SHARE = "FILE_SHARE"
@@ -39,7 +40,7 @@ class Action:
 CATEGORIES: dict[str, list[str]] = {
     "sign-ins": [Action.LOGIN_SUCCESS, Action.LOGIN_FAILED, Action.ACCOUNT_LOCKED, Action.LOGOUT, Action.PASSWORD_CHANGED, Action.PASSWORD_RESET],
     "files": [
-        Action.FILE_UPLOAD, Action.FILE_DOWNLOAD, Action.FILE_RENAME, Action.FILE_DELETE, Action.FILE_SHARE,
+        Action.FILE_UPLOAD, Action.FILE_DOWNLOAD, Action.FILE_VIEW, Action.FILE_RENAME, Action.FILE_DELETE, Action.FILE_SHARE,
         Action.SHARE_UPDATE, Action.SHARE_REVOKE, Action.SHARE_REMOVED_BY_RECIPIENT,
     ],
     "alerts": [
