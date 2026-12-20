@@ -30,7 +30,7 @@ export const FAQS: Faq[] = [
     id: 'q-who-built-it',
     category: 'general',
     q: 'Who built it?',
-    a: 'Three B.Tech students at Manav Rachna University: Shazan (crypto & backend), Shivam Ojha (auth, sharing & database) and Shivam (frontend & testing). See the About page for the full team and our faculty mentor.',
+    a: 'Three B.Tech students at Manav Rachna University: Shazan (project lead and frontend lead), Shivam Ojha (auth, sharing & database) and Shivam (testing).',
   },
   {
     id: 'q-is-it-free',
