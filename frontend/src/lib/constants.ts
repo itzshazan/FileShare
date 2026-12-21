@@ -51,6 +51,7 @@ export const TEAM = [
   },
   {
     name: 'Shivam',
+    portrait: '/home/shivam.png',
     roll: '2K25CSUL01005',
     role: 'Testing',
     focus: 'Test plan and testing',
